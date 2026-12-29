@@ -353,36 +353,31 @@ $clinicSettings = $settings;
                 <span>Vitals history</span>
             </h2>
             <p class="text-[11px] text-outline mb-3">Readings saved with each finished visit, newest first.</p>
-            <div class="overflow-x-auto">
-                <table class="w-full text-xs">
-                    <thead>
-                        <tr class="text-left text-outline border-b border-outline-variant/30">
-                            <th class="py-2 pr-3 font-semibold">Date</th>
-                            <th class="py-2 pr-3 font-semibold">BP</th>
-                            <th class="py-2 pr-3 font-semibold">Pulse</th>
-                            <th class="py-2 pr-3 font-semibold">Temp</th>
-                            <th class="py-2 pr-3 font-semibold">SpO2</th>
-                            <th class="py-2 pr-3 font-semibold">Weight</th>
-                            <th class="py-2 font-semibold">BMI</th>
-                        </tr>
-                    </thead>
-                    <tbody class="font-mono">
-                        <?php foreach ($__hist as $__h):
-                            $m = [];
-                            foreach ($__h['vitals_view'] as [$__l, $__t]) { $m[$__l] = $__t; } ?>
-                            <tr class="border-b border-outline-variant/15">
-                                <td class="py-2 pr-3 font-sans"><?= htmlspecialchars($__h['visit_date']) ?></td>
-                                <td class="py-2 pr-3"><?= htmlspecialchars(isset($m['BP']) ? str_replace(' mmHg', '', $m['BP']) : '–') ?></td>
-                                <td class="py-2 pr-3"><?= htmlspecialchars(isset($m['Pulse']) ? str_replace(' bpm', '', $m['Pulse']) : '–') ?></td>
-                                <td class="py-2 pr-3"><?= htmlspecialchars($m['Temp'] ?? '–') ?></td>
-                                <td class="py-2 pr-3"><?= htmlspecialchars($m['SpO2'] ?? '–') ?></td>
-                                <td class="py-2 pr-3"><?= htmlspecialchars($m['Weight'] ?? '–') ?></td>
-                                <td class="py-2"><?= htmlspecialchars($m['BMI'] ?? '–') ?></td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
+            <ul class="divide-y divide-outline-variant/20">
+                <?php foreach ($__hist as $__h):
+                    $m = [];
+                    foreach ($__h['vitals_view'] as [$__l, $__t]) { $m[$__l] = $__t; }
+                    $cells = [
+                        'BP'     => isset($m['BP']) ? str_replace(' mmHg', '', $m['BP']) : null,
+                        'Pulse'  => isset($m['Pulse']) ? str_replace(' bpm', '', $m['Pulse']) : null,
+                        'Temp'   => $m['Temp'] ?? null,
+                        'SpO2'   => $m['SpO2'] ?? null,
+                        'Weight' => $m['Weight'] ?? null,
+                        'BMI'    => $m['BMI'] ?? null,
+                    ]; ?>
+                    <li class="py-2.5">
+                        <p class="text-[11px] font-semibold text-slate-700 mb-1.5"><?= htmlspecialchars($__h['visit_date']) ?></p>
+                        <dl class="nx-vh-grid font-mono text-xs text-slate-800">
+                            <?php foreach ($cells as $__label => $__val): ?>
+                                <div class="min-w-0">
+                                    <dt class="text-[10px] text-slate-400 font-sans font-semibold"><?= htmlspecialchars($__label) ?></dt>
+                                    <dd class="truncate"><?= $__val === null ? '–' : htmlspecialchars($__val) ?></dd>
+                                </div>
+                            <?php endforeach; ?>
+                        </dl>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
         </div>
         <?php endif; ?>
 
