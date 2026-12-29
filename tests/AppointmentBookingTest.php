@@ -48,12 +48,12 @@ class AppointmentBookingTest extends TestCase {
 
     public function testBookingFormChoices(): void {
         $c = AppointmentService::timeChoices();
-        $this->assertSame('07:00 AM', $c[0]);
-        $this->assertSame('06:45 PM', end($c));
+        $this->assertSame('06:00 AM', $c[0]);
+        $this->assertSame('09:45 PM', end($c));
         $this->assertContains(AppointmentService::nextFreeChoice(), $c);
         $this->assertSame('09:15 AM', AppointmentService::nextFreeChoice(strtotime('2026-12-29 09:02:00')));
-        $this->assertSame('07:00 AM', AppointmentService::nextFreeChoice(strtotime('2026-12-29 03:10:00')));
-        $this->assertSame('06:45 PM', AppointmentService::nextFreeChoice(strtotime('2026-12-29 23:40:00')));
+        $this->assertSame('06:00 AM', AppointmentService::nextFreeChoice(strtotime('2026-12-29 03:10:00')));
+        $this->assertSame('09:45 PM', AppointmentService::nextFreeChoice(strtotime('2026-12-29 23:40:00')));
     }
 
     public function testBadTimeAndPastDateAreRefused(): void {

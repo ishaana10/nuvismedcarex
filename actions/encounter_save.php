@@ -224,6 +224,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'sugar' => $vitalField('sugar'),
         ];
 
+        $vitalsProblem = \ClinicFlow\Services\VitalsUnits::problem($vitalsData, \ClinicFlow\Services\VitalsUnits::current());
+        if ($vitalsProblem !== null) {
+            setToast('Vitals not saved', $vitalsProblem, 'error');
+            header("Location: ../clinical_visit.php?patient_id=" . urlencode($patientId) . "&visit_id=" . urlencode($visitId));
+            exit;
+        }
+
         $icdInput = trim($_POST['icd_code'] ?? '');
         if (empty($icdInput)) {
             $icdInput = 'ENC-' . date('Ymd') . '-' . sprintf('%04d', rand(1, 9999));

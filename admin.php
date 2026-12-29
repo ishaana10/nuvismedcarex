@@ -313,6 +313,15 @@ $sv = fn(string $k, string $fallback = '') => htmlspecialchars((string) ($settin
                         <input id="f-clinic-email" type="email" name="clinic_email" maxlength="120" value="<?= htmlspecialchars($cp['email']) ?>" class="form-input" <?= $cdis ?>>
                     </div>
                     <div class="md:col-span-2">
+                        <label class="form-label" for="f-vitals-units">Units for vital signs</label>
+                        <select id="f-vitals-units" name="vitals_units" class="form-input" <?= $cdis ?>>
+                            <?php $vu = \ClinicFlow\Services\VitalsUnits::current(); ?>
+                            <option value="metric"<?= $vu === 'metric' ? ' selected' : '' ?>>Metric: °C, kg, cm, mmol/L</option>
+                            <option value="imperial"<?= $vu === 'imperial' ? ' selected' : '' ?>>US: °F, lb, in, mg/dL</option>
+                        </select>
+                        <p class="text-xs text-slate-500 mt-1">Used on the consultation screen and for BMI. Readings already in a chart are not converted.</p>
+                    </div>
+                    <div class="md:col-span-2">
                         <label class="form-label" for="f-clinic-website">Website</label>
                         <input id="f-clinic-website" type="text" name="clinic_website" maxlength="120" value="<?= $sv('clinic_website') ?>" placeholder="e.g. clinic.com.fj" class="form-input" <?= $cdis ?>>
                     </div>

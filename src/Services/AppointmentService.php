@@ -48,10 +48,10 @@ class AppointmentService {
         return $t === false ? $time : $time . ' - ' . date('h:i A', $t + self::SLOT_MINUTES * 60);
     }
 
-    /** Quarter-hour choices for the booking form, 07:00 AM to 06:45 PM. */
+    /** Quarter-hour choices for the booking form, 06:00 AM to 09:45 PM. */
     public static function timeChoices(): array {
         $out = [];
-        for ($m = 7 * 60; $m < 19 * 60; $m += 15) {
+        for ($m = 6 * 60; $m < 22 * 60; $m += 15) {
             $out[] = date('h:i A', mktime(intdiv($m, 60), $m % 60, 0, 1, 1, 2000));
         }
         return $out;
@@ -62,7 +62,7 @@ class AppointmentService {
         $now = $now ?? time();
         $m = (int) date('G', $now) * 60 + (int) date('i', $now);
         $m = (int) (ceil($m / 15) * 15);
-        $m = min(max($m, 7 * 60), 18 * 60 + 45);
+        $m = min(max($m, 6 * 60), 21 * 60 + 45);
         return date('h:i A', mktime(intdiv($m, 60), $m % 60, 0, 1, 1, 2000));
     }
 

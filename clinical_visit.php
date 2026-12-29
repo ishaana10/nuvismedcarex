@@ -481,6 +481,7 @@ include __DIR__ . '/includes/header.php';
     <!-- Left Column (2 Cols): Vitals & SOAP Notes -->
     <div class="lg:col-span-2 space-y-6">
 
+        <?php $__vu = \ClinicFlow\Services\VitalsUnits::spec(\ClinicFlow\Services\VitalsUnits::current()); ?>
         <!-- Vitals Summary Bar (Grid Layout for Extended Metrics) -->
         <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-4 shadow-2xs grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-9 gap-3">
             <div class="vital-metric border-r border-slate-200/80 pr-2">
@@ -509,24 +510,24 @@ include __DIR__ . '/includes/header.php';
             <div class="vital-metric border-r border-slate-200/80 pr-2">
                 <span class="vital-label text-[10px] font-bold text-outline uppercase tracking-wider block mb-1">TEMPERATURE</span>
                 <div class="vital-value flex items-baseline gap-1">
-                    <input type="text" name="temperature" value="<?= htmlspecialchars((string)($vitals['temperature'] ?? '')) ?>" placeholder="98.6" class="border-none p-0 focus:ring-0 text-lg font-bold w-14 bg-transparent text-slate-900">
-                    <span class="vital-unit text-[10px] text-outline font-semibold">°F</span>
+                    <input type="number" inputmode="decimal" step="<?= $__vu['temp']['step'] ?>" min="<?= $__vu['temp']['min'] ?>" max="<?= $__vu['temp']['max'] ?>" name="temperature" value="<?= htmlspecialchars((string)($vitals['temperature'] ?? '')) ?>" placeholder="<?= $__vu['temp']['placeholder'] ?>" class="border-none p-0 focus:ring-0 text-lg font-bold w-14 bg-transparent text-slate-900">
+                    <span class="vital-unit text-[10px] text-outline font-semibold"><?= $__vu['temp']['unit'] ?></span>
                 </div>
             </div>
 
             <div class="vital-metric border-r border-slate-200/80 pr-2">
                 <span class="vital-label text-[10px] font-bold text-outline uppercase tracking-wider block mb-1">WEIGHT</span>
                 <div class="vital-value flex items-baseline gap-1">
-                    <input type="text" name="weight" value="<?= htmlspecialchars((string)($vitals['weight'] ?? '')) ?>" placeholder="145" class="border-none p-0 focus:ring-0 text-lg font-bold w-12 bg-transparent text-slate-900">
-                    <span class="vital-unit text-[10px] text-outline font-semibold">lbs</span>
+                    <input type="number" inputmode="decimal" step="<?= $__vu['weight']['step'] ?>" min="<?= $__vu['weight']['min'] ?>" max="<?= $__vu['weight']['max'] ?>" name="weight" value="<?= htmlspecialchars((string)($vitals['weight'] ?? '')) ?>" placeholder="<?= $__vu['weight']['placeholder'] ?>" class="border-none p-0 focus:ring-0 text-lg font-bold w-12 bg-transparent text-slate-900">
+                    <span class="vital-unit text-[10px] text-outline font-semibold"><?= $__vu['weight']['unit'] ?></span>
                 </div>
             </div>
 
             <div class="vital-metric border-r border-slate-200/80 pr-2">
                 <span class="vital-label text-[10px] font-bold text-outline uppercase tracking-wider block mb-1">HEIGHT</span>
                 <div class="vital-value flex items-baseline gap-1">
-                    <input type="number" name="height" value="<?= htmlspecialchars((string)($vitals['height'] ?? '')) ?>" placeholder="66" class="border-none p-0 focus:ring-0 text-lg font-bold w-12 bg-transparent text-slate-900">
-                    <span class="vital-unit text-[10px] text-outline font-semibold">in</span>
+                    <input type="number" inputmode="decimal" step="<?= $__vu['height']['step'] ?>" min="<?= $__vu['height']['min'] ?>" max="<?= $__vu['height']['max'] ?>" name="height" value="<?= htmlspecialchars((string)($vitals['height'] ?? '')) ?>" placeholder="<?= $__vu['height']['placeholder'] ?>" class="border-none p-0 focus:ring-0 text-lg font-bold w-12 bg-transparent text-slate-900">
+                    <span class="vital-unit text-[10px] text-outline font-semibold"><?= $__vu['height']['unit'] ?></span>
                 </div>
             </div>
 
@@ -549,7 +550,7 @@ include __DIR__ . '/includes/header.php';
             <div class="vital-metric">
                 <span class="vital-label text-[10px] font-bold text-outline uppercase tracking-wider block mb-1">BLOOD SUGAR</span>
                 <div class="vital-value flex items-baseline gap-1">
-                    <input type="text" name="sugar" value="<?= htmlspecialchars((string)($vitals['sugar'] ?? '')) ?>" placeholder="95 mg/dL" class="border-none p-0 focus:ring-0 text-sm font-bold w-20 bg-transparent text-slate-900">
+                    <input type="text" name="sugar" value="<?= htmlspecialchars((string)($vitals['sugar'] ?? '')) ?>" placeholder="<?= $__vu['sugar']['placeholder'] ?>" class="border-none p-0 focus:ring-0 text-sm font-bold w-20 bg-transparent text-slate-900">
                 </div>
             </div>
         </div>

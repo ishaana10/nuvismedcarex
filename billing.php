@@ -103,7 +103,7 @@ foreach ($invoices as $inv) {
 
 <!-- Financial summary cards -->
 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6">
-    <div class="bg-surface-container-lowest p-4 rounded-2xl border border-outline-variant/30 flex items-center justify-between shadow-xs">
+    <div class="bg-surface-container-lowest p-4 rounded-2xl border border-outline-variant/30 flex items-center justify-between shadow-xs nx-kpi">
         <div>
             <p class="text-[11px] font-bold text-outline uppercase tracking-wider">Collected Payments</p>
             <h3 class="text-2xl font-bold text-emerald-600 mt-1"><?= $cur ?><?= number_format($totalCollected, 2) ?></h3>
@@ -114,7 +114,7 @@ foreach ($invoices as $inv) {
         </div>
     </div>
 
-    <div class="bg-surface-container-lowest p-4 rounded-2xl border border-outline-variant/30 flex items-center justify-between shadow-xs">
+    <div class="bg-surface-container-lowest p-4 rounded-2xl border border-outline-variant/30 flex items-center justify-between shadow-xs nx-kpi">
         <div>
             <p class="text-[11px] font-bold text-outline uppercase tracking-wider">Pending Balances</p>
             <h3 class="text-2xl font-bold text-amber-600 mt-1"><?= $cur ?><?= number_format($totalPending, 2) ?></h3>
@@ -125,7 +125,7 @@ foreach ($invoices as $inv) {
         </div>
     </div>
 
-    <div class="bg-surface-container-lowest p-4 rounded-2xl border border-outline-variant/30 flex items-center justify-between shadow-xs">
+    <div class="bg-surface-container-lowest p-4 rounded-2xl border border-outline-variant/30 flex items-center justify-between shadow-xs nx-kpi">
         <div>
             <p class="text-[11px] font-bold text-outline uppercase tracking-wider">Overdue Accounts</p>
             <h3 class="text-2xl font-bold text-red-600 mt-1"><?= $cur ?><?= number_format($totalOverdue, 2) ?></h3>
@@ -136,7 +136,7 @@ foreach ($invoices as $inv) {
         </div>
     </div>
 
-    <div class="bg-surface-container-lowest p-4 rounded-2xl border border-outline-variant/30 flex items-center justify-between shadow-xs">
+    <div class="bg-surface-container-lowest p-4 rounded-2xl border border-outline-variant/30 flex items-center justify-between shadow-xs nx-kpi">
         <div>
             <p class="text-[11px] font-bold text-outline uppercase tracking-wider">Total VAT Collected</p>
             <h3 class="text-2xl font-bold text-blue-600 mt-1"><?= $cur ?><?= number_format($totalVat, 2) ?></h3>
