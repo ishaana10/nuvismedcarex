@@ -204,6 +204,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($action === 'save' || $action === 
         $passwordHash = password_hash($initialPassword, PASSWORD_DEFAULT);
 
         $tenantId = \ClinicFlow\Shared\TenantContext::getTenantId();
+        // The clinic's plan may cap how many staff accounts it can have.
+        try {
+            $planRow = $pdo->prepare("SELECT plan FROM tenants WHERE id = ?");
+            $planRow->execute([$tenantId]);
+            $cap = (new \ClinicFlow\Services\PlanService($pdo))->maxUsers((string) $planRow->fetchColumn());
+            if ($cap > 0 && (string) $isActive === '1') {
+                $cnt = $pdo->prepare("SELECT COUNT(*) FROM doctors WHERE tenant_id = ? AND is_active = 1");
+                $cnt->execute([$tenantId]);
+                if ((int) $cnt->fetchColumn() >= $cap) {
+                    $bounce('Staff limit reached', "Your plan allows {$cap} active staff accounts. Deactivate someone or ask to move to a bigger plan.");
+                }
+            }
+        } catch (\PDOException $e) {}
         $insertStmt = $pdo->prepare("INSERT INTO doctors (id, tenant_id, name, specialty, email, password_hash, role, is_active, color, dot_color_class, avatar, prc_number, ptr_number, esignature, digital_stamp) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
         $insertStmt->execute([$docId, $tenantId, $name, $specialty, $email, $passwordHash, $role, $isActive, $color, $dotColorClass, $avatar, $prcNumber, $ptrNumber, $esignature, $digitalStamp]);
 
