@@ -107,6 +107,7 @@ if (!function_exists('nxAccess')) {
         'actions/run_migrations.php'      => ['developer', 'full'],
         'actions/integration_actions.php' => ['developer', 'full'],
         'actions/encryption_actions.php'  => ['developer', 'full'],
+        'actions/plan_actions.php'        => ['developer', 'full'],
     ]);
 
     define('NX_LEVELS', ['view' => AccessControl::VIEW, 'edit' => AccessControl::EDIT, 'full' => AccessControl::FULL]);

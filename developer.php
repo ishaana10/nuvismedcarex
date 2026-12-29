@@ -24,6 +24,8 @@ $settings = nxSettings();
 
 $tenantService = \ClinicFlow\Shared\Container::getInstance()->get(\ClinicFlow\Services\TenantService::class);
 $tenantsList = $tenantService->getAllTenants();
+$planService = \ClinicFlow\Shared\Container::getInstance()->get(\ClinicFlow\Services\PlanService::class);
+$allPlans = $planService->all();
 $currentTenantId = \ClinicFlow\Shared\TenantContext::getTenantId();
 $labOrderService = \ClinicFlow\Shared\Container::getInstance()->get(\ClinicFlow\Services\LabOrderService::class);
 $uploadService = \ClinicFlow\Shared\Container::getInstance()->get(\ClinicFlow\Services\FileUploadService::class);
@@ -152,6 +154,10 @@ $fmtBytes = function ($b) {
     <button type="button" data-on-click="switchDevTab('subscriptions')" id="dev-tab-btn-subscriptions" class="px-4 py-2.5 rounded-t-xl transition flex items-center gap-1.5 text-on-surface-variant hover:bg-surface-container-high">
         <span class="material-symbols-outlined text-base">credit_card</span>
         <span>Subscriptions &amp; Payments</span>
+    </button>
+    <button type="button" data-on-click="switchDevTab('plans')" id="dev-tab-btn-plans" class="px-4 py-2.5 rounded-t-xl transition flex items-center gap-1.5 text-on-surface-variant hover:bg-surface-container-high">
+        <span class="material-symbols-outlined text-base">workspace_premium</span>
+        <span>Plans &amp; pricing</span>
     </button>
     <button type="button" data-on-click="switchDevTab('alerts')" id="dev-tab-btn-alerts" class="px-4 py-2.5 rounded-t-xl transition flex items-center gap-1.5 text-on-surface-variant hover:bg-surface-container-high">
         <span class="material-symbols-outlined text-base">campaign</span>
@@ -440,6 +446,68 @@ $fmtBytes = function ($b) {
     </div> <!-- End dev-panel-subscriptions -->
 
     <!-- Broadcast Alerts Panel -->
+    <div id="dev-panel-plans" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-outline-variant/30 p-5 space-y-2">
+            <h3 class="font-bold text-base text-on-surface flex items-center gap-2"><span class="material-symbols-outlined text-primary">workspace_premium</span> Plans &amp; pricing</h3>
+            <p class="text-xs text-slate-600">Set what each plan costs and includes. Changes to the areas a plan includes apply to its clinics straight away. A price change only affects clinics when you apply the plan to them or when they sign up; invoices already raised stay as they are. Plans stay hidden from the public sign-up until you tick <strong>Offer on sign-up</strong>.</p>
+        </div>
+        <?php
+        $planModuleLabels = [];
+        foreach (\ClinicFlow\Services\PlanService::OPTIONAL_MODULES as $pm) { $planModuleLabels[$pm] = \ClinicFlow\Services\AccessControl::MODULES[$pm]['label'] ?? $pm; }
+        $planForms = $allPlans;
+        $planForms[] = ['code' => '', 'name' => '', 'description' => '', 'price_monthly' => 0, 'price_yearly' => 0, 'currency' => 'FJD', 'max_users' => 0, 'storage_limit_mb' => 500, 'modules' => null, 'highlights' => '', 'sort_order' => count($allPlans) + 1, 'active' => 1, 'is_public' => 0];
+        foreach ($planForms as $pl): $isNewPlan = $pl['code'] === ''; ?>
+        <form action="actions/plan_actions.php" method="POST" class="bg-white rounded-2xl border border-outline-variant/30 p-5 space-y-4">
+            <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
+            <input type="hidden" name="action" value="save_plan">
+            <div class="flex items-center justify-between gap-2">
+                <h4 class="font-bold text-sm text-on-surface"><?= $isNewPlan ? 'Add a plan' : htmlspecialchars($pl['name']) . ' <span class="font-mono text-[11px] text-slate-400">' . htmlspecialchars($pl['code']) . '</span>' ?></h4>
+                <?php if (!$isNewPlan): ?><span class="text-[11px] text-slate-500"><?= (int)$pl['is_public'] === 1 && (int)$pl['active'] === 1 ? 'Offered on sign-up' : 'Not offered on sign-up' ?></span><?php endif; ?>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div><label class="form-label">Code</label><input type="text" name="code" value="<?= htmlspecialchars($pl['code']) ?>" <?= $isNewPlan ? '' : 'readonly' ?> placeholder="e.g. premium" class="form-input font-mono" required></div>
+                <div class="col-span-2"><label class="form-label">Name</label><input type="text" name="name" value="<?= htmlspecialchars($pl['name']) ?>" class="form-input" required></div>
+                <div><label class="form-label">Order</label><input type="number" name="sort_order" value="<?= (int)$pl['sort_order'] ?>" class="form-input"></div>
+                <div class="col-span-2 sm:col-span-4"><label class="form-label">One-line description</label><input type="text" name="description" value="<?= htmlspecialchars((string)$pl['description']) ?>" class="form-input" maxlength="255"></div>
+                <div><label class="form-label">Monthly price</label><input type="number" step="0.01" min="0" name="price_monthly" value="<?= htmlspecialchars((string)$pl['price_monthly']) ?>" class="form-input"></div>
+                <div><label class="form-label">Yearly price</label><input type="number" step="0.01" min="0" name="price_yearly" value="<?= htmlspecialchars((string)$pl['price_yearly']) ?>" class="form-input"><p class="text-[10px] text-slate-400 mt-0.5">0 = 12 x monthly</p></div>
+                <div><label class="form-label">Currency</label><input type="text" name="currency" value="<?= htmlspecialchars($pl['currency']) ?>" maxlength="5" class="form-input font-mono"></div>
+                <div><label class="form-label">Staff accounts</label><input type="number" min="0" name="max_users" value="<?= (int)$pl['max_users'] ?>" class="form-input"><p class="text-[10px] text-slate-400 mt-0.5">0 = no limit</p></div>
+                <div><label class="form-label">Storage (MB)</label><input type="number" min="50" name="storage_limit_mb" value="<?= (int)$pl['storage_limit_mb'] ?>" class="form-input"></div>
+            </div>
+            <div>
+                <p class="form-label">Areas included <span class="font-normal text-slate-400">(patients, appointments, settings and staff are always included)</span></p>
+                <div class="nx-checks">
+                    <?php foreach ($planModuleLabels as $pmKey => $pmLabel): $on = $pl['modules'] === null || in_array($pmKey, $pl['modules'], true); ?>
+                        <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700"><input type="checkbox" name="modules[]" value="<?= htmlspecialchars($pmKey) ?>" <?= $on ? 'checked' : '' ?>> <?= htmlspecialchars($pmLabel) ?></label>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <div><label class="form-label">What the clinic sees on the sign-up page <span class="font-normal text-slate-400">(one point per line)</span></label><textarea name="highlights" rows="4" class="form-input"><?= htmlspecialchars((string)$pl['highlights']) ?></textarea></div>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="nx-checks">
+                    <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700"><input type="checkbox" name="active" value="1" <?= (int)$pl['active'] === 1 ? 'checked' : '' ?>> Active</label>
+                    <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700"><input type="checkbox" name="is_public" value="1" <?= (int)$pl['is_public'] === 1 ? 'checked' : '' ?>> Offer on sign-up</label>
+                </div>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-primary text-white font-bold text-xs"><?= $isNewPlan ? 'Add plan' : 'Save plan' ?></button>
+            </div>
+        </form>
+        <?php endforeach; ?>
+
+        <form action="actions/plan_actions.php" method="POST" class="bg-white rounded-2xl border border-outline-variant/30 p-5 space-y-3">
+            <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
+            <input type="hidden" name="action" value="apply_plan">
+            <h4 class="font-bold text-sm text-on-surface">Put a clinic on a plan</h4>
+            <p class="text-xs text-slate-600">Sets the clinic's plan, its price for the billing cycle you pick, and its storage.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                <div><label class="form-label">Clinic</label><select name="tenant_id" class="form-select"><?php foreach ($tenantsList as $tnt): ?><option value="<?= htmlspecialchars($tnt['id']) ?>"><?= htmlspecialchars($tnt['name']) ?> (<?= htmlspecialchars($tnt['plan']) ?>)</option><?php endforeach; ?></select></div>
+                <div><label class="form-label">Plan</label><select name="plan_code" class="form-select"><?php foreach ($allPlans as $pl): ?><option value="<?= htmlspecialchars($pl['code']) ?>"><?= htmlspecialchars($pl['name']) ?></option><?php endforeach; ?></select></div>
+                <div><label class="form-label">Billing</label><select name="billing_cycle" class="form-select"><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></div>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-primary text-white font-bold text-xs">Apply plan</button>
+            </div>
+        </form>
+    </div>
+
     <div id="dev-panel-alerts" class="hidden space-y-6">
         <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-6 shadow-xs space-y-6">
             <div class="pb-4 border-b border-outline-variant/20">
@@ -2180,7 +2248,7 @@ async function encRun(dry) {
 }
 
 function switchDevTab(tab) {
-    const panels = ['git', 'tenants', 'tax', 'encryption', 'cloud', 'database', 'lab', 'pagination', 'rbac', 'redis', 'logs', 'integrations', 'subscriptions', 'alerts', 'erp', 'monitoring'];
+    const panels = ['git', 'tenants', 'tax', 'encryption', 'cloud', 'database', 'lab', 'pagination', 'rbac', 'redis', 'logs', 'integrations', 'subscriptions', 'plans', 'alerts', 'erp', 'monitoring'];
     panels.forEach(p => {
         const el = document.getElementById('dev-panel-' + p);
         if (el) el.classList.add('hidden');

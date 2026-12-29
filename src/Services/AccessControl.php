@@ -88,6 +88,25 @@ final class AccessControl
         $this->tenantId = $tenantId;
     }
 
+    private ?string $planCode = null;
+    private ?PlanService $plans = null;
+
+    /** True when this clinic's plan leaves the area out. Unknown plans and plans with no limits exclude nothing. */
+    private function planExcludes(string $module): bool
+    {
+        try {
+            if ($this->plans === null) {
+                $this->plans = new PlanService($this->db);
+                $s = $this->db->prepare("SELECT plan FROM tenants WHERE id = ? LIMIT 1");
+                $s->execute([$this->tenantId]);
+                $this->planCode = (string) ($s->fetchColumn() ?: '');
+            }
+            return $this->planCode !== '' && $this->plans->excludes($this->planCode, $module);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
     public static function normaliseRole(string $role): string
     {
         $role = trim($role);
@@ -155,6 +174,9 @@ final class AccessControl
         }
         if ($module === 'developer') {
             return self::NONE; // developer tools are never delegated to clinic roles
+        }
+        if ($this->planExcludes($module)) {
+            return self::NONE; // the clinic's subscription plan does not include this area
         }
         if (in_array($role, self::LOCKED_ROLES, true) && $module === 'users') {
             return self::FULL;
