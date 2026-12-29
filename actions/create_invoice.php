@@ -33,6 +33,18 @@ $taxLabels = $_POST['tax_label'] ?? [];
 $paymentTypes = $_POST['payment_type'] ?? [];
 $paymentAmounts = $_POST['payment_amount'] ?? [];
 
+// A walk-in may have no patient record, but a patient id that is given must
+// belong to this clinic; otherwise the invoice would be tied to someone else's chart.
+if ($patientId !== '') {
+    $ownStmt = $pdo->prepare("SELECT 1 FROM patients WHERE id = ? AND tenant_id = ? LIMIT 1");
+    $ownStmt->execute([$patientId, \ClinicFlow\Shared\TenantContext::getTenantId()]);
+    if (!$ownStmt->fetchColumn()) {
+        $_SESSION['flash_error'] = "That patient is not in this clinic.";
+        header("Location: ../billing.php");
+        exit;
+    }
+}
+
 if (empty($patientName) || empty($itemNames)) {
     $_SESSION['flash_error'] = "Please provide patient information and at least one line item.";
     header("Location: ../billing.php");

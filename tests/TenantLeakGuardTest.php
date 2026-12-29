@@ -100,4 +100,24 @@ final class TenantLeakGuardTest extends TestCase
         $this->assertSame([], array_values(array_unique($found)),
             "These queries touch clinic data without naming the clinic. Scope them, or review and add them to the list:\n" . implode("\n", array_unique($found)));
     }
+
+    /** @dataProvider actionsTakingAPostedPatientId */
+    public function testActionsCheckThePostedPatientBelongsToTheClinic(string $file): void
+    {
+        $src = (string) file_get_contents(__DIR__ . '/../' . $file);
+        $this->assertMatchesRegularExpression(
+            '/FROM patients WHERE id = \? AND tenant_id = \?/',
+            $src,
+            "$file takes a patient id from the request and must confirm it belongs to the signed-in clinic"
+        );
+    }
+
+    public static function actionsTakingAPostedPatientId(): array
+    {
+        return [
+            'encounters' => ['actions/encounter_save.php'],
+            'lab orders' => ['actions/lab_order_save.php'],
+            'invoices'   => ['actions/create_invoice.php'],
+        ];
+    }
 }

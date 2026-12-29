@@ -22,6 +22,19 @@ $action = $_POST['action'] ?? $_GET['action'] ?? '';
 $patientId = $_POST['patient_id'] ?? $_GET['patient_id'] ?? '';
 $visitId = $_POST['visit_id'] ?? $_GET['visit_id'] ?? '';
 
+// An order may only be raised for a patient of the signed-in clinic. Without
+// this a posted patient id from another clinic was accepted and an order
+// carrying it was filed under this clinic.
+if ($patientId !== '') {
+    $ownStmt = getDB()->prepare("SELECT 1 FROM patients WHERE id = ? AND tenant_id = ? LIMIT 1");
+    $ownStmt->execute([$patientId, \ClinicFlow\Shared\TenantContext::getTenantId()]);
+    if (!$ownStmt->fetchColumn()) {
+        setToast('Not found', 'That patient is not in this clinic.', 'error');
+        header('Location: ../patients.php');
+        exit;
+    }
+}
+
 if ($action === 'create_lab_order') {
     $orderType = trim($_POST['order_type'] ?? 'Lab');
     $notes = trim($_POST['clinical_notes'] ?? '');
