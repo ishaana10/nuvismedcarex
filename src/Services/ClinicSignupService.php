@@ -64,6 +64,8 @@ class ClinicSignupService
                 'subscription_status' => 'active',
             ]);
             $this->plans->applyToTenant($tenantId, $plan['code'], $cycle);
+            // Nobody from this clinic can sign in until its email address is confirmed.
+            $this->db->prepare("UPDATE tenants SET email_verification_required = 1 WHERE id = ?")->execute([$tenantId]);
             $this->db->prepare("INSERT INTO doctors (id, tenant_id, name, specialty, email, password_hash, role, color, dot_color_class) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
                 ->execute(['doc-' . bin2hex(random_bytes(6)), $tenantId, $contact, 'Clinic administrator', $email, password_hash($password, PASSWORD_DEFAULT), 'Administrator', '#3B82F6', 'bg-blue-500']);
         } catch (\Throwable $e) {

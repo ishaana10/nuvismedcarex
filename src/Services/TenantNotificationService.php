@@ -53,6 +53,25 @@ final class TenantNotificationService
         ];
     }
 
+    /**
+     * True when this person must confirm the clinic's email before signing in: the clinic registered
+     * itself, has not confirmed yet, and the person is not the platform's Developer.
+     */
+    public function signInBlocked(string $tenantId, string $role): bool
+    {
+        if ($tenantId === '' || strcasecmp($role, 'Developer') === 0) {
+            return false;
+        }
+        try {
+            $s = $this->db->prepare("SELECT email_verification_required, email_verified_at FROM tenants WHERE id = ? LIMIT 1");
+            $s->execute([$tenantId]);
+            $t = $s->fetch(PDO::FETCH_ASSOC);
+            return $t && (int) $t['email_verification_required'] === 1 && empty($t['email_verified_at']);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
     /** Make a fresh link and email it to the clinic's contact address. */
     public function sendVerification(string $tenantId, string $baseUrl): array
     {
