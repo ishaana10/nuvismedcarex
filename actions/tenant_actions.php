@@ -8,6 +8,9 @@ require_once __DIR__ . '/../includes/security.php';
 
 use ClinicFlow\Shared\Container;
 use ClinicFlow\Services\TenantService;
+use ClinicFlow\Services\TenantNotificationService;
+use ClinicFlow\Services\EmailService;
+use ClinicFlow\Services\MonitoringService;
 use ClinicFlow\Shared\Logger;
 
 requireAuth();
@@ -16,6 +19,24 @@ validateCsrfRequest();
 $action = $_POST['action'] ?? $_GET['action'] ?? '';
 $tenantService = Container::getInstance()->get(TenantService::class);
 $logger = Container::getInstance()->get(Logger::class);
+
+
+/** Address of this app as the browser reached it, for links in emails. */
+function nxAppBaseUrl(): string {
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    $dir = str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/actions/x.php')));
+    return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . ($dir === '/' || $dir === '.' ? '' : rtrim($dir, '/'));
+}
+
+if ($action === 'resend_verification') {
+    requireRole(['Developer']);
+    $tid = trim($_POST['tenant_id'] ?? '');
+    $svc = new TenantNotificationService(getDB(), Container::getInstance()->get(EmailService::class));
+    $r = $svc->sendVerification($tid, nxAppBaseUrl());
+    setToast($r['sent'] ? 'Confirmation sent' : 'Not sent', $r['message'], $r['sent'] ? 'success' : 'error');
+    header('Location: ' . (nxSafeReferer('../developer.php')));
+    exit;
+}
 
 if ($action === 'switch_tenant') {
     // Working inside another clinic's records is a maintenance action, not an
@@ -64,6 +85,13 @@ if ($action === 'save_tenant') {
         exit;
     }
 
+    $isNewClinic = true;
+    try {
+        $existsStmt = getDB()->prepare("SELECT 1 FROM tenants WHERE id = ? LIMIT 1");
+        $existsStmt->execute([$id]);
+        $isNewClinic = !$existsStmt->fetchColumn();
+    } catch (\Throwable $e) {}
+
     try {
         $tenantService->saveTenant([
             'id' => $id,
@@ -85,6 +113,26 @@ if ($action === 'save_tenant') {
             'subscription_status' => $subscriptionStatus
         ]);
         setToast('Clinic Saved', "Clinic tenant '{$name}' saved successfully with {$storageLimitMb}MB storage allocation.");
+
+        // A new clinic: tell the owners, and ask the clinic to confirm its email.
+        if ($isNewClinic) {
+            try {
+                $owners = [(string) ($_SESSION['user_email'] ?? '')];
+                try {
+                    $mon = (new MonitoringService(getDB()))->settings();
+                    foreach (preg_split('/[,;\s]+/', (string) ($mon['monitor_recipients'] ?? '')) as $m) { $owners[] = $m; }
+                } catch (\Throwable $e) {}
+                $notify = new TenantNotificationService(getDB(), Container::getInstance()->get(EmailService::class));
+                $res = $notify->clinicRegistered(
+                    ['id' => $id, 'name' => $name, 'code' => $code, 'plan' => $plan, 'email' => $email],
+                    (string) ($_SESSION['user_name'] ?? 'a developer'), $owners, nxAppBaseUrl()
+                );
+                $msg = $res['verification']['message'] . ($res['owner_notified'] ? ' You were emailed a registration notice.' : ' The registration notice to you could not be sent.');
+                setToast('Clinic registered', $msg, ($res['verification']['sent'] && $res['owner_notified']) ? 'success' : 'info');
+            } catch (\Throwable $e) {
+                $logger->error('Clinic registration emails failed: ' . $e->getMessage());
+            }
+        }
     } catch (\Throwable $e) {
         $logger->error("Failed to save clinic tenant: " . $e->getMessage());
         setToast('Error', 'Failed to save clinic tenant.', 'error');

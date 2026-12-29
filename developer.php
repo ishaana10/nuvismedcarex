@@ -308,6 +308,23 @@ $fmtBytes = function ($b) {
                                 <span class="material-symbols-outlined text-xs text-slate-400">location_on</span>
                                 <span><?= htmlspecialchars($tnt['address'] ?: 'No address specified') ?></span>
                             </p>
+
+                            <?php if (!empty($tnt['email'])): ?>
+                                <div class="flex items-center justify-between gap-2 text-[11px] text-slate-600">
+                                    <span class="flex items-center gap-1 min-w-0">
+                                        <span class="material-symbols-outlined text-xs <?= !empty($tnt['email_verified_at']) ? 'text-emerald-600' : 'text-amber-600' ?>"><?= !empty($tnt['email_verified_at']) ? 'verified' : 'mark_email_unread' ?></span>
+                                        <span class="truncate"><?= htmlspecialchars($tnt['email']) ?> · <?= !empty($tnt['email_verified_at']) ? 'confirmed' : 'not confirmed yet' ?></span>
+                                    </span>
+                                    <?php if (empty($tnt['email_verified_at'])): ?>
+                                        <form action="actions/tenant_actions.php" method="POST" class="shrink-0">
+                                            <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
+                                            <input type="hidden" name="action" value="resend_verification">
+                                            <input type="hidden" name="tenant_id" value="<?= htmlspecialchars($tnt['id']) ?>">
+                                            <button type="submit" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-[10px] text-slate-700">Send link</button>
+                                        </form>
+                                    <?php endif; ?>
+                                </div>
+                            <?php endif; ?>
                         </div>
 
                         <div class="pt-3 border-t border-outline-variant/20 flex items-center justify-between gap-2">

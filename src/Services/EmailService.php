@@ -363,6 +363,35 @@ class EmailService {
     }
 
     /**
+     * A message from the platform (Medix by Nuvis Technologies) rather than from a
+     * clinic: a clinic registration notice or an address check. It goes out over the
+     * mail server of the clinic the signed-in developer is working in (which falls
+     * back to the installation default) and is recorded in that clinic's email log.
+     */
+    public function sendPlatformEmail(string $recipientEmail, string $subject, string $htmlBody, string $type): array {
+        $tenantId = TenantContext::getTenantId();
+        if ($recipientEmail === '' || !filter_var($recipientEmail, FILTER_VALIDATE_EMAIL)) {
+            $this->logEmailResult($tenantId, $recipientEmail, $subject, $type, null, 'Failed', 'That email address is not valid.');
+            return ['success' => false, 'error' => 'That email address is not valid.'];
+        }
+        $cfg = $this->getSmtpSettings($tenantId);
+        if (($cfg['smtp_from_name'] ?? '') === '') {
+            $cfg['smtp_from_name'] = 'Medix by Nuvis Technologies';
+        }
+        if ($cfg['smtp_host'] === '') {
+            $err = 'No outgoing mail server is set up. Add one in Administration → Email.';
+            $this->logEmailResult($tenantId, $recipientEmail, $subject, $type, null, 'Failed', $err);
+            return ['success' => false, 'error' => $err];
+        }
+        $res = $this->transport
+            ? ($this->transport)($recipientEmail, $subject, $htmlBody, $cfg)
+            : $this->sendSmtpEmail($recipientEmail, $subject, $htmlBody, $cfg);
+        $this->logEmailResult($tenantId, $recipientEmail, $subject, $type, null,
+            $res['success'] ? 'Sent' : 'Failed', $res['success'] ? null : ($res['error'] ?? 'Unknown error'));
+        return ['success' => (bool) $res['success'], 'error' => $res['error'] ?? null];
+    }
+
+    /**
      * Log email result into email_logs table
      */
     public function logEmailResult(string $tenantId, string $recipient, string $subject, string $documentType, ?string $documentId, string $status, ?string $errorMessage = null): string {
