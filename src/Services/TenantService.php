@@ -31,7 +31,7 @@ class TenantService {
         }
 
         try {
-            $stmt = $this->db->query("SELECT id, name, code, status, plan, address, phone, email, storage_limit_mb, COALESCE(storage_provider, 'server') AS storage_provider, plan_price, billing_cycle, currency, next_renewal_date, billing_email, nuvis_erp_client_id, subscription_status, is_active FROM tenants ORDER BY CASE WHEN id = 'default-clinic' THEN 0 ELSE 1 END, name ASC");
+            $stmt = $this->db->query("SELECT id, name, code, status, plan, address, phone, email, storage_limit_mb, COALESCE(storage_provider, 'server') AS storage_provider, plan_price, billing_cycle, currency, next_renewal_date, billing_email, nuvis_erp_client_id, subscription_status, is_active, email_verified_at FROM tenants ORDER BY CASE WHEN id = 'default-clinic' THEN 0 ELSE 1 END, name ASC");
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (\Throwable $e) {
             $stmt = $this->db->query("SELECT id, name, code, status, plan, address, phone, email, storage_limit_mb, 'server' AS storage_provider, 0.00 AS plan_price, 'monthly' AS billing_cycle, 'FJD' AS currency, NULL AS next_renewal_date, NULL AS billing_email, NULL AS nuvis_erp_client_id, 'active' AS subscription_status, is_active FROM tenants ORDER BY CASE WHEN id = 'default-clinic' THEN 0 ELSE 1 END, name ASC");
