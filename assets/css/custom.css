@@ -846,3 +846,9 @@ input[type="checkbox"], input[type="radio"] { border-radius: 6px; }
 @media (min-width: 640px) and (max-width: 1279px) {
   .nx-header .nx-search-trigger { flex: 1 1 auto; width: auto !important; max-width: 18rem; min-width: 0; }
 }
+
+/* Vitals history on the patient chart: three readings per row on a phone,
+   all six on one line from tablet width up. */
+.nx-vh-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem .75rem}
+.nx-vh-grid dd{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (min-width:640px){.nx-vh-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
