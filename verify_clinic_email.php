@@ -29,16 +29,16 @@ $clinic = $token !== '' ? (new TenantNotificationService($pdo, new EmailService(
     <title>Confirm email | Medix</title>
     <meta name="robots" content="noindex,nofollow">
     <meta name="referrer" content="no-referrer">
-    <style>
+    <style nonce="<?= htmlspecialchars(nxCspNonce(), ENT_QUOTES) ?>">
         body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f4f7fb;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#0f172a}
         main{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:32px;max-width:440px;margin:16px;text-align:center}
         h1{font-size:22px;margin:12px 0 8px} p{color:#475569;line-height:1.5;margin:0 0 8px} .by{font-size:13px;color:#64748b}
-        .ok{color:#047857}.bad{color:#b91c1c}
+        .ok{color:#047857}.bad{color:#b91c1c} .brand{color:#164487;font-size:18px}
     </style>
 </head>
 <body>
 <main>
-    <div class="by"><strong style="color:#164487;font-size:18px">Medix</strong> by Nuvis Technologies</div>
+    <div class="by"><strong class="brand">Medix</strong> by Nuvis Technologies</div>
     <?php if ($clinic !== null): ?>
         <h1 class="ok">Email confirmed</h1>
         <p>Thank you. The email address for <strong><?= htmlspecialchars($clinic) ?></strong> is now confirmed.</p>
