@@ -1,6 +1,6 @@
 <?php
 /**
- * Production preflight for NuvisMedcareX.
+ * Production preflight for Medix.
  *
  *   php bin/preflight.php https://your-clinic.example.com
  *

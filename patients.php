@@ -1,5 +1,5 @@
 <?php
-$pageTitle = "Patients Directory - NuvisMedcareX";
+$pageTitle = "Patients Directory - Medix";
 $activePage = "patients";
 require_once __DIR__ . '/includes/pagination.php';
 include __DIR__ . '/includes/header.php';

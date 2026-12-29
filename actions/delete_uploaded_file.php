@@ -47,7 +47,7 @@ if (!$file) {
 $warning = '';
 $deleted = $service->deleteFile($fileId, $warning);
 if ($deleted && $warning !== '') {
-    setToast('Deleted here, not on the drive', "'{$file['original_name']}' was removed from Nuvis Medcare X, but the copy on the drive could not be deleted: {$warning}", 'error');
+    setToast('Deleted here, not on the drive', "'{$file['original_name']}' was removed from Medix, but the copy on the drive could not be deleted: {$warning}", 'error');
 } elseif ($deleted) {
     setToast('File deleted', "'{$file['original_name']}' has been deleted.");
 } else {

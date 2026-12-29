@@ -294,7 +294,7 @@ class MonitoringService
         $smtp = $email->getSmtpSettings(null);
         $crit = array_filter($incidents, fn($i) => $i['severity'] === 'critical');
         $subject = '[Nuvis Monitoring] ' . (count($crit) ? count($crit) . ' critical, ' : '') . count($incidents) . ' issue(s) detected';
-        $host = $_SERVER['HTTP_HOST'] ?? 'Nuvis Medcare X';
+        $host = $_SERVER['HTTP_HOST'] ?? 'Medix';
 
         $rows = '';
         foreach ($incidents as $i) {
@@ -306,7 +306,7 @@ class MonitoringService
                 . '</tr>';
         }
         $body = '<div style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto;">'
-            . '<h2 style="color:#164487;">Nuvis Medcare X — System Alert</h2>'
+            . '<h2 style="color:#164487;">Medix by Nuvis Technologies — System Alert</h2>'
             . '<p style="color:#444;">The monitoring dashboard detected the following issue(s) on <strong>' . htmlspecialchars($host) . '</strong> at ' . date('d M Y H:i') . ':</p>'
             . '<table style="border-collapse:collapse;width:100%;font-size:13px;"><thead><tr style="text-align:left;background:#f8fafc;"><th style="padding:8px 10px;">Severity</th><th style="padding:8px 10px;">Issue</th><th style="padding:8px 10px;">Detail</th></tr></thead><tbody>'
             . $rows

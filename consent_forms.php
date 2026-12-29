@@ -5,7 +5,7 @@
  */
 use ClinicFlow\Services\ConsentForms;
 
-$pageTitle = "Consent forms - NuvisMedcareX";
+$pageTitle = "Consent forms - Medix";
 $activePage = "admin";
 $pageAccess = ['settings', 'view'];
 include __DIR__ . '/includes/header.php';

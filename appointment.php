@@ -1,5 +1,5 @@
 <?php
-$pageTitle = "Appointments - NuvisMedcareX";
+$pageTitle = "Appointments - Medix";
 $activePage = "calendar";
 include __DIR__ . '/includes/header.php';
 

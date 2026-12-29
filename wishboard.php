@@ -8,7 +8,7 @@ require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/security.php';
 require_once __DIR__ . '/core/SessionBootstrap.php';
 
-$pageTitle = "Feature Wish Board - NuvisMedcareX";
+$pageTitle = "Feature Wish Board - Medix";
 $activePage = "wishboard";
 include __DIR__ . '/includes/header.php';
 

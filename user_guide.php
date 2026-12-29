@@ -6,7 +6,7 @@
  */
 use ClinicFlow\Services\AccessControl;
 
-$pageTitle = "User guide - NuvisMedcareX";
+$pageTitle = "User guide - Medix";
 $activePage = "guide";
 include __DIR__ . '/includes/header.php';
 
@@ -118,7 +118,7 @@ foreach (AccessControl::MODULES as $key => $m) {
 <div id="guide-top" class="mb-5 flex flex-wrap items-start justify-between gap-3" data-css="scroll-margin-top:84px">
     <div>
         <h1 class="nx-page-title">User guide</h1>
-        <p class="nx-page-sub">How to use Nuvis Medcare X, step by step. Search it, or pick a topic on the left.</p>
+        <p class="nx-page-sub">How to use Medix, step by step. Search it, or pick a topic on the left.</p>
     </div>
     <div class="g-tools flex items-center gap-2">
         <button type="button" class="btn-secondary" data-on-click="window.print()"><span class="material-symbols-outlined text-[18px]">print</span>Print or save as PDF</button>

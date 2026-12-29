@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace ClinicFlow\Services;
 
 /**
- * How one clinic wants Nuvis Medcare X to look and behave for its staff.
+ * How one clinic wants Medix to look and behave for its staff.
  *
  * Stored per clinic in tenant_settings under ui_* keys (see ClinicSettings).
  * Three kinds of choice:

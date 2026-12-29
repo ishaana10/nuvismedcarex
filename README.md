@@ -1,4 +1,4 @@
-# Nuvis Medcare X - Industrial Multi-Tenant EHR Platform
+# Medix - Industrial Multi-Tenant EHR Platform
 
 **Current Version:** shown in the app footer and in `version.json` (stamped automatically on release)
 **Target Environment:** PHP 8.1+ (PDO / MySQL 8.0+) / optional Redis 6.0+ / Composer. Node is only needed on a developer machine to rebuild the stylesheet; the server needs none.
@@ -7,7 +7,7 @@
 
 ## 📋 Overview
 
-**Nuvis Medcare X** is an enterprise-grade, multi-tenant Electronic Health Records (EHR) and billing platform. Built with a modular, layered PSR-4 domain-driven architecture, it delivers end-to-end clinical workflow management, VAT-aware billing, FEFO inventory tracking, multi-tenant isolation, real-time notifications, cloud document integrations, and extensive security compliance.
+**Medix** is an enterprise-grade, multi-tenant Electronic Health Records (EHR) and billing platform. Built with a modular, layered PSR-4 domain-driven architecture, it delivers end-to-end clinical workflow management, VAT-aware billing, FEFO inventory tracking, multi-tenant isolation, real-time notifications, cloud document integrations, and extensive security compliance.
 
 ---
 

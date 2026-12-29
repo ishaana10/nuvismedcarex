@@ -22,12 +22,12 @@ $email = sanitizeInput($_GET['email'] ?? '');
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>Reset password - Nuvis Medcare X</title>
+    <title>Reset password - Medix</title>
     <?php include __DIR__ . '/includes/theme_head.php'; ?>
 </head>
 <body class="min-h-full font-sans text-slate-900 bg-background">
 <div class="min-h-screen flex flex-col px-6 sm:px-12 py-8">
-    <div><a href="login.php"><img src="assets/images/NuvisMedcareX_banner.webp" alt="Nuvis Medcare X" class="h-11 w-auto object-contain mix-blend-multiply dark:mix-blend-normal dark:bg-white dark:rounded-lg dark:px-2"></a></div>
+    <div><a href="login.php"><span class="nx-lockup nx-lockup-sm" role="img" aria-label="Medix by Nuvis Technologies"><img src="assets/images/medix_mark.webp" alt="" width="437" height="460"><span class="nx-lockup-text"><b>Medix</b><i>by Nuvis Technologies</i></span></span></a></div>
 
     <main class="flex-1 flex items-center">
         <div class="w-full max-w-[420px] mx-auto py-10">
@@ -89,7 +89,7 @@ $email = sanitizeInput($_GET['email'] ?? '');
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
                     <div>
                         <label class="form-label" for="fp-email">Email</label>
-                        <input id="fp-email" type="email" name="email" value="<?= htmlspecialchars($email) ?>" required autofocus autocomplete="username" class="form-input !py-3 !text-sm" placeholder="name@clinic.com">
+                        <input id="fp-email" type="email" name="email" value="<?= htmlspecialchars($email) ?>" required autofocus autocomplete="username" class="form-input !py-3 !text-sm" placeholder="name@medix.com.fj">
                     </div>
                     <button type="submit" class="btn-primary w-full !py-3 !text-sm">Email me a code</button>
                 </form>

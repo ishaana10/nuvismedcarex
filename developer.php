@@ -11,7 +11,7 @@ if ($currentUserRole !== 'Developer') {
     exit;
 }
 
-$pageTitle = "Developer Options - NuvisMedcareX";
+$pageTitle = "Developer Options - Medix";
 $activePage = "developer";
 require_once __DIR__ . '/includes/pagination.php';
 include __DIR__ . '/includes/header.php';

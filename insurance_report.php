@@ -1,5 +1,5 @@
 <?php
-$pageTitle = "Insurance Report - NuvisMedcareX";
+$pageTitle = "Insurance Report - Medix";
 $activePage = "billing";
 $activeTab = "insurance_report";
 include __DIR__ . '/includes/header.php';

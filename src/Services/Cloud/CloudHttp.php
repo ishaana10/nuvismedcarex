@@ -35,7 +35,7 @@ final class CloudHttp
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_TIMEOUT        => (int)($o['timeout'] ?? 120),
             CURLOPT_HTTPHEADER     => $headers,
-            CURLOPT_USERAGENT      => 'NuvisMedcareX-CloudStorage/1.0',
+            CURLOPT_USERAGENT      => 'Medix-CloudStorage/1.0',
             CURLOPT_HEADERFUNCTION => function ($c, $line) use (&$status, &$rh) {
                 if (preg_match('#^HTTP/\S+\s+(\d{3})#', $line, $m)) { $status = (int)$m[1]; $rh = []; }
                 elseif (strpos($line, ':') !== false) { [$k, $v] = explode(':', $line, 2); $rh[strtolower(trim($k))] = trim($v); }

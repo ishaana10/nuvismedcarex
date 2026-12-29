@@ -5,7 +5,7 @@
  */
 use ClinicFlow\Services\InsuranceProviders;
 
-$pageTitle = "Insurance providers - NuvisMedcareX";
+$pageTitle = "Insurance providers - Medix";
 $activePage = "admin";
 $pageAccess = ['settings', 'view'];
 include __DIR__ . '/includes/header.php';

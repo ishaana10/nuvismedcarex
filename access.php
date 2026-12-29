@@ -5,7 +5,7 @@
  */
 use ClinicFlow\Services\AccessControl;
 
-$pageTitle = "Access & roles - NuvisMedcareX";
+$pageTitle = "Access & roles - Medix";
 $activePage = "admin";
 $pageAccess = ['users', 'view'];
 include __DIR__ . '/includes/header.php';

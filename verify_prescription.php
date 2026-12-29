@@ -24,7 +24,7 @@ $details = !empty($token) ? $verificationService->getVerificationDetails($pdo, $
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Prescription Verification | Nuvis Medcare X</title>
+    <title>Prescription Verification | Medix</title>
     <meta name="robots" content="noindex,nofollow">
     <meta name="referrer" content="no-referrer">
     <link rel="stylesheet" href="assets/css/fonts.css"/>
@@ -43,7 +43,7 @@ $details = !empty($token) ? $verificationService->getVerificationDetails($pdo, $
                 <span class="material-symbols-outlined text-2xl">verified</span>
             </div>
             <div>
-                <h1 class="font-bold text-lg text-white tracking-tight">Nuvis Medcare X</h1>
+                <h1 class="font-bold text-lg text-white tracking-tight">Medix</h1>
                 <p class="text-xs text-slate-400">Official Pharmacy Verification Portal</p>
             </div>
         </div>
@@ -164,7 +164,7 @@ $details = !empty($token) ? $verificationService->getVerificationDetails($pdo, $
             </div>
             <h2 class="text-xl font-bold text-red-950">Invalid or Unverified Prescription Token</h2>
             <p class="text-xs text-red-700 max-w-md mx-auto">
-                The prescription verification code provided (<span class="font-mono font-bold"><?= htmlspecialchars($token ?: 'None') ?></span>) could not be verified in the Nuvis Medcare X database.
+                The prescription verification code provided (<span class="font-mono font-bold"><?= htmlspecialchars($token ?: 'None') ?></span>) could not be verified in the Medix database.
             </p>
             <div class="pt-4 text-xs text-slate-500">
                 Please verify that the QR code or URL was scanned correctly, or contact the prescribing clinic directly for authentication.
@@ -174,7 +174,7 @@ $details = !empty($token) ? $verificationService->getVerificationDetails($pdo, $
 
     <!-- Footer -->
     <div class="bg-slate-50 p-4 border-t border-slate-200 text-center text-[11px] text-slate-500">
-        Nuvis Medcare X EHR Platform &bull; Secure Digital Prescription Authentication System
+        Medix by Nuvis Technologies &bull; Secure Digital Prescription Authentication System
     </div>
 </div>
 

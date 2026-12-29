@@ -77,7 +77,7 @@ if ($action === 'test' || $action === 'test_connection') {
         $logs[] = $stamp('Signed in as ' . $account . '.');
 
         $tmp = tempnam(sys_get_temp_dir(), 'nxct');
-        file_put_contents($tmp, "Nuvis Medcare X storage test, " . date('c') . "\n");
+        file_put_contents($tmp, "Medix storage test, " . date('c') . "\n");
         $segments = array_merge(FileStore::remoteSegments($cfg), ['_connection_test']);
         $logs[] = $stamp('Uploading a test file to ' . implode('/', $segments) . ' …');
 
