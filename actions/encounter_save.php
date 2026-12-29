@@ -244,7 +244,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ];
 
         try {
-            $encounterService->saveEncounterData($patientId, $vitalsData, $soapData);
+            // The Finalize window posts only the invoice options, not the
+            // readings or the note. Saving those empty fields would wipe what
+            // the doctor had already saved, so a finish without them keeps the
+            // saved vitals and SOAP note and just closes the visit.
+            $postedClinicalFields = $action === 'save'
+                || array_key_exists('blood_pressure', $_POST)
+                || array_key_exists('subjective', $_POST);
+            if ($postedClinicalFields) {
+                $encounterService->saveEncounterData($patientId, $vitalsData, $soapData);
+            }
 
             if ($action === 'finish') {
                 $createInvoiceOnFinalize = !empty($_POST['create_invoice_on_finalize']);

@@ -109,4 +109,64 @@ final class VitalsUnits
         }
         return null;
     }
+
+    /**
+     * The readings of one visit as stored in the visit record: only what was
+     * measured (nothing invented), the BMI worked out from it, and the unit
+     * system they were typed in so the record stays correct if the clinic
+     * later changes its setting.
+     *
+     * @param array<string,mixed> $v
+     * @return array<string,mixed>
+     */
+    public static function snapshot(array $v, ?string $system = null): array
+    {
+        $system = $system ?? self::current();
+        $clean = static function ($x) {
+            if ($x === null) {
+                return null;
+            }
+            $x = trim((string) $x);
+            return $x === '' ? null : $x;
+        };
+        $out = ['units' => $system];
+        foreach (['blood_pressure', 'heart_rate', 'heart_rhythm', 'temperature', 'oxygen_sat', 'respiratory_rate', 'sugar', 'weight', 'height'] as $k) {
+            $out[$k] = $clean($v[$k] ?? null);
+        }
+        $w = $out['weight'] === null ? null : (float) str_replace(',', '.', $out['weight']);
+        $h = $out['height'] === null ? null : (float) str_replace(',', '.', $out['height']);
+        $out['bmi'] = self::bmi($w, $h, $system);
+        return $out;
+    }
+
+    /**
+     * A stored snapshot as [label, text] pairs ready to show. Records saved
+     * before units were stored carry no "units": a temperature of 60 or more
+     * can only be Fahrenheit and below that only Celsius, but weight and
+     * height are shown without a unit rather than guessed.
+     *
+     * @param array<string,mixed> $snap
+     * @return list<array{0:string,1:string}>
+     */
+    public static function describe(array $snap): array
+    {
+        $known = isset($snap['units']);
+        $spec = self::spec($known ? self::normalize((string) $snap['units']) : self::METRIC);
+        $rows = [];
+        $has = static fn($k) => isset($snap[$k]) && $snap[$k] !== '' && $snap[$k] !== null;
+        if ($has('blood_pressure')) { $rows[] = ['BP', $snap['blood_pressure'] . ' mmHg']; }
+        if ($has('heart_rate'))     { $rows[] = ['Pulse', $snap['heart_rate'] . ' bpm']; }
+        if ($has('temperature')) {
+            $t = (float) $snap['temperature'];
+            $unit = $known ? $spec['temp']['unit'] : ($t >= 60 ? '°F' : '°C');
+            $rows[] = ['Temp', $snap['temperature'] . ' ' . $unit];
+        }
+        if ($has('oxygen_sat'))       { $rows[] = ['SpO2', $snap['oxygen_sat'] . '%']; }
+        if ($has('respiratory_rate')) { $rows[] = ['Resp', $snap['respiratory_rate'] . '/min']; }
+        if ($has('weight')) { $rows[] = ['Weight', $snap['weight'] . ($known ? ' ' . $spec['weight']['unit'] : '')]; }
+        if ($has('height')) { $rows[] = ['Height', $snap['height'] . ($known ? ' ' . $spec['height']['unit'] : '')]; }
+        if ($has('bmi'))    { $rows[] = ['BMI', (string) $snap['bmi']]; }
+        if ($has('sugar'))  { $rows[] = ['Sugar', (string) $snap['sugar']]; }
+        return $rows;
+    }
 }

@@ -127,7 +127,7 @@ class EncounterService {
                 'title' => $title,
                 'summary' => $summary,
                 'doc' => $doctorName,
-                'vitals' => Encryption::encrypt(json_encode($vitalsData)),
+                'vitals' => Encryption::encrypt(json_encode(VitalsUnits::snapshot($vitalsData))),
                 'soaps' => $encryptedSoap,
                 'rxs' => json_encode($prescriptions)
             ]);
@@ -185,16 +185,18 @@ class EncounterService {
         $sStmt->execute([$patientId, $tenantId]);
         $soapRow = $sStmt->fetch(PDO::FETCH_ASSOC) ?: [];
 
+        // Only what was actually measured goes into the visit record: a missing
+        // reading stays empty instead of being filled with a "normal" value.
         $vitalsData = [
-            'blood_pressure' => $vitalsRow['blood_pressure'] ?? '120/80',
-            'heart_rate' => $vitalsRow['heart_rate'] ?? 72,
-            'heart_rhythm' => $vitalsRow['heart_rhythm'] ?? 'Regular',
-            'temperature' => $vitalsRow['temperature'] ?? 98.6,
-            'weight' => $vitalsRow['weight'] ?? 145,
-            'height' => $vitalsRow['height'] ?? 66,
-            'respiratory_rate' => $vitalsRow['respiratory_rate'] ?? 16,
-            'oxygen_sat' => $vitalsRow['oxygen_sat'] ?? 99,
-            'sugar' => $vitalsRow['sugar'] ?? '95 mg/dL'
+            'blood_pressure' => $vitalsRow['blood_pressure'] ?? null,
+            'heart_rate' => $vitalsRow['heart_rate'] ?? null,
+            'heart_rhythm' => $vitalsRow['heart_rhythm'] ?? null,
+            'temperature' => $vitalsRow['temperature'] ?? null,
+            'weight' => $vitalsRow['weight'] ?? null,
+            'height' => $vitalsRow['height'] ?? null,
+            'respiratory_rate' => $vitalsRow['respiratory_rate'] ?? null,
+            'oxygen_sat' => $vitalsRow['oxygen_sat'] ?? null,
+            'sugar' => $vitalsRow['sugar'] ?? null
         ];
 
         $subjective = !empty($soapRow['subjective']) ? Encryption::decrypt($soapRow['subjective']) : '';

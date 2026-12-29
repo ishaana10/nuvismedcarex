@@ -200,7 +200,7 @@ function requireAuth(): void {
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
-        setToast("Session Violation", "Session security check failed. Please log in again.", "error");
+        setToast("Signed out for your safety", "This session was opened in a different browser or device mode, so it was closed. Please sign in again.", "error");
         if (isAjaxRequest()) {
             http_response_code(401);
             echo json_encode(['error' => 'Session security violation.']);

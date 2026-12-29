@@ -66,4 +66,28 @@ class VitalsUnitsTest extends TestCase {
         $this->assertEquals(36.8, (float) $row['temperature']);
         $this->assertEquals(25.1, (float) $row['bmi']);
     }
+
+    public function testSnapshotKeepsOnlyWhatWasMeasuredAndRecordsUnits(): void
+    {
+        $snap = \ClinicFlow\Services\VitalsUnits::snapshot(['blood_pressure' => '118/76', 'heart_rate' => '', 'weight' => '72,5', 'height' => '170'], 'metric');
+        $this->assertSame('metric', $snap['units']);
+        $this->assertNull($snap['heart_rate']);
+        $this->assertNull($snap['temperature']);
+        $this->assertSame(25.1, $snap['bmi']);
+    }
+
+    public function testDescribeShowsUnitsAndNeverInventsReadings(): void
+    {
+        $rows = \ClinicFlow\Services\VitalsUnits::describe(\ClinicFlow\Services\VitalsUnits::snapshot(['temperature' => '36.8', 'weight' => '70'], 'metric'));
+        $this->assertSame([['Temp', '36.8 °C'], ['Weight', '70 kg']], $rows);
+        $this->assertSame([], \ClinicFlow\Services\VitalsUnits::describe(\ClinicFlow\Services\VitalsUnits::snapshot([], 'metric')));
+    }
+
+    public function testDescribeOldRecordsWithoutUnitsGuessOnlyTemperature(): void
+    {
+        $rows = \ClinicFlow\Services\VitalsUnits::describe(['temperature' => '98.6', 'weight' => '145']);
+        $this->assertSame([['Temp', '98.6 °F'], ['Weight', '145']], $rows);
+        $rows = \ClinicFlow\Services\VitalsUnits::describe(['temperature' => '37.1']);
+        $this->assertSame([['Temp', '37.1 °C']], $rows);
+    }
 }

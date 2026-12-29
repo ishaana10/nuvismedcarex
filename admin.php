@@ -427,7 +427,7 @@ $sv = fn(string $k, string $fallback = '') => htmlspecialchars((string) ($settin
                 <input type="checkbox" name="sse_notifications_enabled" value="1" class="mt-0.5 rounded border-slate-300 text-blue-700 focus:ring-blue-500/30" <?= ($settings['sse_notifications_enabled'] ?? '1') === '1' ? 'checked' : '' ?> <?= $cdis ?>>
                 <span class="text-[13px] text-slate-700">
                     Show staff a notification when a patient is registered or an appointment is booked
-                    <span class="block text-xs text-slate-500 mt-0.5">Turn this off if the clinic's connection makes the live updates unreliable.</span>
+                    <span class="block text-xs text-slate-500 mt-0.5">Each open page keeps one connection to the server. Turn this off if the clinic's connection is unreliable or the hosting plan allows few simultaneous visitors.</span>
                 </span>
             </label>
         </section>
