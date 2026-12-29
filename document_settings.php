@@ -5,7 +5,7 @@
  */
 use ClinicFlow\Services\DocumentTemplateSettings;
 
-$pageTitle = "Document templates - NuvisMedcareX";
+$pageTitle = "Document templates - Medix";
 $activePage = "admin";
 $pageAccess = ['settings', 'view'];
 include __DIR__ . '/includes/header.php';

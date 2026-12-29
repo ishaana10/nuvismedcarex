@@ -13,9 +13,9 @@ return [
 [
     'id' => 'welcome', 'title' => 'Welcome and quick start', 'icon' => 'waving_hand', 'module' => null,
     'who' => ['Everyone'],
-    'summary' => 'What Nuvis Medcare X is for and the first five minutes.',
+    'summary' => 'What Medix is for and the first five minutes.',
     'body' => <<<'HTML'
-<p>Nuvis Medcare X is your clinic's record keeper. It holds patients, appointments, visit notes, prescriptions, certificates, bills, stock and documents in one place, so everyone at the clinic works from the same information.</p>
+<p>Medix is your clinic's record keeper. It holds patients, appointments, visit notes, prescriptions, certificates, bills, stock and documents in one place, so everyone at the clinic works from the same information.</p>
 <h4>Your first five minutes</h4>
 <ol>
   <li><strong>Sign in</strong> with the email address your administrator registered for you (see <a href="#signing-in">Signing in</a>).</li>

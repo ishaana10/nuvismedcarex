@@ -186,7 +186,7 @@ final class ClinicSettings
 
         return [
             'id'       => $this->tenantId,
-            'name'     => $pick('clinic_name', $own, $tenant, $s, 'name', 'Nuvis Medcare X Clinic'),
+            'name'     => $pick('clinic_name', $own, $tenant, $s, 'name', 'Medix Clinic'),
             'subtitle' => (string) ($own['clinic_subtitle'] ?? $s['clinic_subtitle'] ?? ''),
             'address'  => $pick('clinic_address', $own, $tenant, $s, 'address'),
             'phone'    => $pick('clinic_phone', $own, $tenant, $s, 'phone'),

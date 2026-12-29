@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/security.php';
 require_once __DIR__ . '/includes/pagination.php';
-$pageTitle = "Administrator Settings - NuvisMedcareX";
+$pageTitle = "Administrator Settings - Medix";
 $activePage = "admin";
 // Staff and audit need "Staff & access"; the clinic set-up tabs need "Clinic settings"
 $requestedTab = $_GET['tab'] ?? 'users';
@@ -612,7 +612,7 @@ function openLocationModal(data) {
             <h2 class="text-xs font-bold text-primary uppercase tracking-wider flex items-center gap-2">
                 <span class="material-symbols-outlined text-base">credit_card</span><span>Subscription &amp; Billing</span>
             </h2>
-            <p class="text-xs text-outline font-medium mt-0.5">Your Nuvis Medcare X plan and the history of subscription payments on this account.</p>
+            <p class="text-xs text-outline font-medium mt-0.5">Your Medix plan and the history of subscription payments on this account.</p>
         </div>
 
         <?php

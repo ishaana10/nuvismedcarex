@@ -1,5 +1,5 @@
 /*!
- * Nuvis Medcare X — global UI behaviours
+ * Medix — global UI behaviours
  * Loaded on every authenticated page via includes/header.php.
  *
  *  - Toasts (NX.toast) — also replaces blocking window.alert()

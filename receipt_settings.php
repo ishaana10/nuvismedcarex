@@ -5,7 +5,7 @@
  */
 use ClinicFlow\Services\ReceiptSettings;
 
-$pageTitle = "Receipt design - NuvisMedcareX";
+$pageTitle = "Receipt design - Medix";
 $activePage = "admin";
 $pageAccess = ['settings', 'view'];
 include __DIR__ . '/includes/header.php';

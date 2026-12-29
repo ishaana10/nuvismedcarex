@@ -2,7 +2,7 @@
 </main>
 <footer class="nx-footer px-4 sm:px-8 py-4 text-xs text-slate-500 border-t border-slate-200/70">
     <div class="max-w-[1680px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-        <span>&copy; <?= date('Y') ?> Nuvis Medcare X by Nuvis Technologies</span>
+        <span>&copy; <?= date('Y') ?> Medix by Nuvis Technologies</span>
         <span class="flex items-center gap-3">
             <button type="button" data-nx-help-open class="hover:text-slate-800">Keyboard shortcuts</button>
             <span class="font-mono text-[11px] text-slate-400" title="Released: <?= htmlspecialchars(AppVersion::get('released_at')) ?>"><?= htmlspecialchars(AppVersion::get('full')) ?></span>

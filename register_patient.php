@@ -1,5 +1,5 @@
 <?php
-$pageTitle = "Register New Patient - NuvisMedcareX";
+$pageTitle = "Register New Patient - Medix";
 $activePage = "register-patient";
 include __DIR__ . '/includes/header.php';
 ?>

@@ -6,7 +6,7 @@
 use ClinicFlow\Services\AppearanceSettings as Appearance;
 use ClinicFlow\Services\UserPreferences;
 
-$pageTitle = "Appearance - NuvisMedcareX";
+$pageTitle = "Appearance - Medix";
 $activePage = "admin";
 $pageAccess = ['settings', 'view'];
 include __DIR__ . '/includes/header.php';

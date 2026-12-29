@@ -1,5 +1,5 @@
 /*!
- * Nuvis Medcare X — optional voice dictation for clinical encounters
+ * Medix — optional voice dictation for clinical encounters
  *
  *  - [data-voice-for="<textarea id>"]  mic button that dictates into a note field
  *  - [data-voice-rx]                   mic button that dictates one prescription line

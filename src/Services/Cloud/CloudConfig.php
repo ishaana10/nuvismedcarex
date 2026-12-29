@@ -35,7 +35,7 @@ final class CloudConfig
         return [
             'provider'     => 'local',
             'mode'         => 'mirror',   // mirror = keep the local copy; cloud_only = remove it once the upload succeeds
-            'folder'       => 'Nuvis Medcare X',
+            'folder'       => 'Medix',
             'by_clinic'    => true,       // a sub-folder per clinic, so one drive can serve several
             'by_patient'   => false,      // a sub-folder per patient MRN
             'redirect_uri' => '',         // blank = worked out from this site's address
@@ -163,7 +163,7 @@ final class CloudConfig
             $new['mode'] = $in['mode'];
         }
         if (isset($in['folder'])) {
-            $new['folder'] = self::cleanFolder((string) $in['folder']) ?: 'Nuvis Medcare X';
+            $new['folder'] = self::cleanFolder((string) $in['folder']) ?: 'Medix';
         }
         foreach (['by_clinic', 'by_patient'] as $flag) {
             if (array_key_exists($flag, $in)) {
@@ -235,7 +235,7 @@ final class CloudConfig
     private static function write(array $c): void
     {
         $f = self::file();
-        $php = "<?php\n// Written by Nuvis Medcare X (Developer → Document storage).\n"
+        $php = "<?php\n// Written by Medix (Developer → Document storage).\n"
             . "// Contains credentials and refresh tokens: do not commit or share.\nreturn "
             . var_export($c, true) . ";\n";
         if (@file_put_contents($f, $php, LOCK_EX) === false) {

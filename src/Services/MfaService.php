@@ -20,7 +20,7 @@ class MfaService {
     /**
      * Get OTP provisioning URI for QR code generation
      */
-    public function getProvisioningUri(string $username, string $secret, string $issuer = 'NuvisMedCareX'): string {
+    public function getProvisioningUri(string $username, string $secret, string $issuer = 'Medix'): string {
         return sprintf(
             'otpauth://totp/%s:%s?secret=%s&issuer=%s',
             rawurlencode($issuer),

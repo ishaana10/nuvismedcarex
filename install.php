@@ -14,7 +14,7 @@ $nuInstalled = file_exists(__DIR__ . '/config/config.php')
 if ($nuInstalled && (($_GET['step'] ?? '') !== '2' || $_SERVER['REQUEST_METHOD'] === 'POST')) {
     http_response_code(403);
     header('Content-Type: text/plain; charset=utf-8');
-    echo "Nuvis Medcare X is already installed. Delete install.php from the server.\n";
+    echo "Medix is already installed. Delete install.php from the server.\n";
     exit;
 }
 

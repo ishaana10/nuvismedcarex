@@ -1,5 +1,5 @@
 <?php
-$pageTitle = "Billing & Invoices - NuvisMedcareX";
+$pageTitle = "Billing & Invoices - Medix";
 $activePage = "billing";
 require_once __DIR__ . '/includes/autoloader.php';
 require_once __DIR__ . '/includes/pagination.php';

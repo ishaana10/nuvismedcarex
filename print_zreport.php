@@ -264,7 +264,7 @@ arsort($paid);
 
     <div class="foot">
         <span><?= htmlspecialchars($clinic['name']) ?> · <?= htmlspecialchars($title) ?></span>
-        <span>Nuvis Medcare X</span>
+        <span>Medix by Nuvis Technologies</span>
     </div>
 </div>
 

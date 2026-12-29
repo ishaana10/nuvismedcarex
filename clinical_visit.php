@@ -31,7 +31,7 @@ require_once __DIR__ . '/includes/pagination.php';
 
 // IF NO PATIENT ID IS SUPPLIED -> SHOW ENCOUNTER DIRECTORY LIST VIEW
 if (empty($patientId)) {
-    $pageTitle = "Clinical Encounters - NuvisMedcareX";
+    $pageTitle = "Clinical Encounters - Medix";
     $activePage = "clinical-visit";
     include __DIR__ . '/includes/header.php';
 

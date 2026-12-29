@@ -1,5 +1,5 @@
 /*!
- * Nuvis Medcare X — page actions (data-on-click, data-on-change, ...).
+ * Medix — page actions (data-on-click, data-on-change, ...).
  *
  * The Content-Security-Policy no longer allows inline event handlers, so buttons carry
  * data-on-click="openModal('x')" and this file runs them. It does NOT use eval: each action is

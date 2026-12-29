@@ -266,7 +266,7 @@ class EmailService {
                 ? 'Content-Type: multipart/related; type="text/html"; boundary="' . $boundary . '"'
                 : 'Content-Type: text/html; charset=UTF-8',
             'Content-Transfer-Encoding: 8bit',
-            'X-Mailer: Nuvis Medcare X',
+            'X-Mailer: Medix',
         ];
         if ($replyTo !== '' && filter_var($replyTo, FILTER_VALIDATE_EMAIL)) {
             $headers[] = 'Reply-To: <' . $replyTo . '>';
@@ -322,7 +322,7 @@ class EmailService {
               . '<p>This is a test message from ' . htmlspecialchars($clinicName !== '' ? $clinicName : 'your clinic') . '.</p>'
               . '<p style="color:#64748b;font-size:13px">Receipts, invoices and prescriptions sent to patients will come from this address.</p>'
               . '</div>';
-        return $this->sendSmtpEmail($recipient, 'Test message from ' . ($clinicName ?: 'Nuvis Medcare X'), $body, $smtpConfig);
+        return $this->sendSmtpEmail($recipient, 'Test message from ' . ($clinicName ?: 'Medix'), $body, $smtpConfig);
     }
 
     /**

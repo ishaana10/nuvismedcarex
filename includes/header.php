@@ -100,7 +100,7 @@ $nxCsrf = htmlspecialchars(getCsrfToken());
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
     <meta name="csrf-token" content="<?= $nxCsrf ?>"/>
-    <title><?= htmlspecialchars($pageTitle ?? 'Nuvis Medcare X') ?></title>
+    <title><?= htmlspecialchars($pageTitle ?? 'Medix') ?></title>
     <?php include __DIR__ . '/theme_head.php'; ?>
     <script nonce="<?= nxCspNonce() ?>">
       window.NUVIS_VERSION = <?= json_encode(AppVersion::get('full')) ?>;
@@ -153,7 +153,7 @@ $nxCsrf = htmlspecialchars(getCsrfToken());
         </button>
 
         <div class="min-w-0 hidden sm:block">
-            <div class="text-[15px] font-semibold text-slate-900 truncate leading-tight"><?= htmlspecialchars($nxActiveNav['label'] ?? ($activePage === 'register-patient' ? 'Register patient' : 'Nuvis Medcare X')) ?></div>
+            <div class="text-[15px] font-semibold text-slate-900 truncate leading-tight"><?= htmlspecialchars($nxActiveNav['label'] ?? ($activePage === 'register-patient' ? 'Register patient' : 'Medix')) ?></div>
             <div class="text-xs text-slate-500 truncate leading-tight"><?= htmlspecialchars($activeClinicName) ?></div>
         </div>
 

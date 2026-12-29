@@ -5,7 +5,7 @@
  * Clinic-wide set-up — branding, printed documents, email, inventory, staff
  * and roles — lives in Administration. Nothing here affects anyone else.
  */
-$pageTitle = "Settings - NuvisMedcareX";
+$pageTitle = "Settings - Medix";
 $activePage = "settings";
 include __DIR__ . '/includes/header.php';
 

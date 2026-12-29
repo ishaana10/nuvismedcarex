@@ -21,7 +21,7 @@ $expired = isset($_GET['expired']);
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>Sign in - Nuvis Medcare X</title>
+    <title>Sign in - Medix</title>
     <?php include __DIR__ . '/includes/theme_head.php'; ?>
 </head>
 <body class="min-h-full font-sans text-slate-900 bg-background">
@@ -38,7 +38,7 @@ $expired = isset($_GET['expired']);
         <div class="flex-1 flex items-center">
             <div class="w-full max-w-[400px] mx-auto py-10">
                 <div class="flex items-center justify-between mb-8">
-                    <img src="assets/images/NuvisMedcareX_banner.webp" alt="Nuvis Medcare X" data-css="margin-left:-18px" class="h-20 sm:h-24 w-auto min-w-0 shrink object-contain mix-blend-multiply dark:mix-blend-normal dark:bg-white dark:rounded-xl dark:px-3 dark:py-1">
+                    <span class="nx-lockup nx-lockup-lg" role="img" aria-label="Medix by Nuvis Technologies"><img src="assets/images/medix_mark.webp" alt="" width="437" height="460"><span class="nx-lockup-text"><b>Medix</b><i>by Nuvis Technologies</i></span></span>
                     <img src="assets/images/caduceus_logo.png" alt="" aria-hidden="true" width="401" height="459" class="h-20 sm:h-24 w-auto object-contain shrink-0 ml-2">
                 </div>
                 <h1 class="text-[28px] leading-tight font-semibold tracking-tight text-slate-900">Sign in to your clinic</h1>
@@ -108,7 +108,7 @@ $expired = isset($_GET['expired']);
 
     <!-- Brand panel -->
     <aside class="hidden lg:block relative overflow-hidden bg-blue-900">
-        <img src="assets/images/NuvisMedcareX_login_sidepanel.webp" alt="" class="absolute inset-0 w-full h-full object-cover object-top">
+        <img src="assets/images/medix_login_sidepanel.webp" alt="" class="absolute inset-0 w-full h-full object-cover object-top">
         <div class="absolute inset-0" data-css="background: linear-gradient(180deg, rgb(10 29 63 / 0) 40%, rgb(10 29 63 / .88) 100%);"></div>
         <div class="absolute bottom-0 left-0 right-0 p-12 text-white max-w-xl">
             <p class="text-[26px] leading-snug font-semibold tracking-tight">Patient records, appointments, prescriptions and billing in one place.</p>

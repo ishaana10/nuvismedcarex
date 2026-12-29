@@ -2,7 +2,7 @@
 require_once __DIR__ . '/core/Cache.php';
 require_once __DIR__ . '/core/SessionBootstrap.php';
 
-$pageTitle = "Dashboard - NuvisMedcareX";
+$pageTitle = "Dashboard - Medix";
 $activePage = "dashboard";
 include __DIR__ . '/includes/header.php';
 

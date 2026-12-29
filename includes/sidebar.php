@@ -44,7 +44,7 @@ $renderNav = function (bool $mobile) use ($nxGrouped, $activePage, $nxCounts, $n
         <img src="<?= htmlspecialchars($nxClinicLogo) ?>" alt="" class="w-9 h-9 rounded-lg object-contain bg-white p-0.5 shrink-0">
         <div class="nx-label min-w-0 leading-tight">
             <div class="text-[13px] font-semibold text-white truncate" title="<?= htmlspecialchars($nxClinic) ?>"><?= htmlspecialchars($nxClinic) ?></div>
-            <div class="text-[11px] text-white/50">Nuvis Medcare X</div>
+            <div class="text-[11px] text-white/50">Medix by Nuvis Technologies</div>
         </div>
     </div>
 
@@ -74,7 +74,7 @@ $renderNav = function (bool $mobile) use ($nxGrouped, $activePage, $nxCounts, $n
         <img src="<?= htmlspecialchars($nxClinicLogo) ?>" alt="" class="w-9 h-9 rounded-lg object-contain bg-white p-0.5">
         <div class="min-w-0 flex-1 leading-tight">
             <div class="text-[13px] font-semibold text-white truncate"><?= htmlspecialchars($nxClinic) ?></div>
-            <div class="text-[11px] text-white/50">Nuvis Medcare X</div>
+            <div class="text-[11px] text-white/50">Medix by Nuvis Technologies</div>
         </div>
         <button type="button" data-on-click="toggleMobileSidebar()" class="p-2 -mr-2 rounded-lg text-white/70 hover:text-white hover:bg-white/10" aria-label="Close navigation">
             <span class="material-symbols-outlined">close</span>
