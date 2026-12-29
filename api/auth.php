@@ -62,6 +62,12 @@ if ($method === 'POST') {
         ? password_verify($password, $user['password_hash'])
         : (password_verify($password, $dummyHash) && false);
 
+    if ($passwordOk && (new \ClinicFlow\Services\TenantNotificationService($pdo, new \ClinicFlow\Services\EmailService($pdo)))->signInBlocked((string) ($user['tenant_id'] ?? ''), (string) ($user['role'] ?? ''))) {
+        http_response_code(403);
+        echo json_encode(['error' => 'Confirm your clinic email first. Open the link we emailed you, then sign in again.', 'email_unconfirmed' => true]);
+        exit;
+    }
+
     if ($passwordOk) {
         // Multi-factor: this endpoint used to skip it, so MFA could be bypassed
         // by signing in here instead of through the login page.

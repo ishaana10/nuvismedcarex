@@ -17,6 +17,7 @@ class ClinicSignupTest extends TestCase {
     /** @var list<array{0:string,1:string}> */
     private array $mails = [];
     private array $erpPosts = [];
+    private string $lastHtml = '';
 
     protected function setUp(): void {
         $this->pdo = new PDO('sqlite::memory:');
@@ -31,7 +32,7 @@ class ClinicSignupTest extends TestCase {
         $plans->save(['code' => 'standard', 'name' => 'Standard', 'price_monthly' => 199, 'price_yearly' => 1990, 'storage_limit_mb' => 5120, 'max_users' => 10, 'active' => 1, 'is_public' => 1, 'modules' => ['billing']]);
         $plans->save(['code' => 'hidden', 'name' => 'Hidden', 'price_monthly' => 1, 'active' => 1, 'is_public' => 0]);
         $mail = new EmailService($this->pdo);
-        $mail->useTransport(function (string $to, string $subject, string $html): array { $this->mails[] = [$to, $subject]; return ['success' => true]; });
+        $mail->useTransport(function (string $to, string $subject, string $html): array { $this->mails[] = [$to, $subject]; if (str_contains($subject, 'Confirm')) { $this->lastHtml = $html; } return ['success' => true]; });
         $erp = new NuvisErpService($this->pdo);
         $erp->saveConfig(['enabled' => true, 'base_url' => 'https://erp.example', 'api_key' => 'k']);
         $erp->useHttp(function (string $m, string $url, array $h, ?string $body): array {
@@ -95,5 +96,25 @@ class ClinicSignupTest extends TestCase {
         $ac = new \ClinicFlow\Services\AccessControl($this->pdo, $r['tenant_id']);
         $this->assertSame(\ClinicFlow\Services\AccessControl::FULL, $ac->level('Administrator', 'billing'));
         $this->assertSame(\ClinicFlow\Services\AccessControl::NONE, $ac->level('Administrator', 'inventory'));
+    }
+
+    public function testASelfRegisteredClinicCannotSignInUntilItsEmailIsConfirmed(): void {
+        $r = $this->svc->register($this->good(), 'https://medix.example');
+        $notify = new TenantNotificationService($this->pdo, new EmailService($this->pdo));
+        $this->assertTrue($notify->signInBlocked($r['tenant_id'], 'Administrator'));
+        $this->assertTrue($notify->signInBlocked($r['tenant_id'], 'Doctor'), 'staff of that clinic too');
+        $this->assertFalse($notify->signInBlocked($r['tenant_id'], 'Developer'), 'the platform owner is never held back');
+        // confirm using the link that was emailed
+        preg_match('/token=([a-f0-9]{48})/', $this->lastHtml, $m);
+        $this->assertSame('Nadi Family Clinic', $notify->confirm($m[1]));
+        $this->assertFalse($notify->signInBlocked($r['tenant_id'], 'Administrator'));
+    }
+
+    public function testClinicsAddedByADeveloperAndExistingOnesAreNotHeldBack(): void {
+        $notify = new TenantNotificationService($this->pdo, new EmailService($this->pdo));
+        $this->assertFalse($notify->signInBlocked('default-clinic', 'Administrator'));
+        (new \ClinicFlow\Services\TenantService($this->pdo))->saveTenant(['id' => 'dev-added', 'name' => 'Dev Added', 'code' => 'DA', 'email' => 'x@y.example']);
+        $this->assertFalse($notify->signInBlocked('dev-added', 'Administrator'));
+        $this->assertFalse($notify->signInBlocked('', 'Administrator'));
     }
 }

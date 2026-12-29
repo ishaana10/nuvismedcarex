@@ -54,6 +54,21 @@ if ($valid && $user && isset($user['is_active']) && (int)$user['is_active'] === 
     exit;
 }
 
+// A clinic that registered itself must confirm its email first. Only someone who knows the
+// password is told, and a fresh link is sent (a few times an hour at most).
+if ($valid && $user) {
+    $gate = new \ClinicFlow\Services\TenantNotificationService($pdo, new \ClinicFlow\Services\EmailService($pdo));
+    $gateTenant = (string) ($user['tenant_id'] ?? '');
+    if ($gate->signInBlocked($gateTenant, (string) ($user['role'] ?? ''))) {
+        $sent = nxThrottle('verify-resend:' . $gateTenant, 3, 3600) ? $gate->sendVerification($gateTenant, nxAppBaseUrl())['sent'] : false;
+        setToast('Confirm your email first', $sent
+            ? 'We have sent a new confirmation link to your clinic email. Open it, then sign in again. Check your spam folder if it does not arrive.'
+            : 'Please open the confirmation link we emailed you, then sign in again. A new link can be sent in a little while.', 'error');
+        header("Location: ../login.php");
+        exit;
+    }
+}
+
 // MFA Verification Check if MFA is enabled for user
 if ($valid && $user && !empty($user['mfa_enabled']) && (int)$user['mfa_enabled'] === 1) {
     $mfaCode = trim($_POST['mfa_code'] ?? '');

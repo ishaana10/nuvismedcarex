@@ -42,6 +42,7 @@ $clinic = $token !== '' ? (new TenantNotificationService($pdo, new EmailService(
     <?php if ($clinic !== null): ?>
         <h1 class="ok">Email confirmed</h1>
         <p>Thank you. The email address for <strong><?= htmlspecialchars($clinic) ?></strong> is now confirmed.</p>
+        <p><a href="login.php">Sign in</a></p>
     <?php else: ?>
         <h1 class="bad">This link cannot be used</h1>
         <p>It may have expired or already been used. Ask your Medix administrator to send a new confirmation email.</p>
