@@ -418,7 +418,7 @@ class NuvisErpService
      * call returns the first invoice instead of billing twice.
      * Returns ['ok'=>bool,'message'=>string,'period_end'=>?string].
      */
-    public function issueSubscriptionInvoice(string $tenantId, ?string $periodStart = null): array
+    public function issueSubscriptionInvoice(string $tenantId, ?string $periodStart = null, ?string $statusOverride = null): array
     {
         $t = $this->tenantRow($tenantId);
         if (!$t) { return ['ok' => false, 'message' => 'Clinic not found', 'period_end' => null]; }
@@ -431,7 +431,8 @@ class NuvisErpService
         $end = $this->periodEnd($start, (string) $t['billing_cycle']);
         $ref = 'medix:' . $tenantId . ':' . $start;
         $label = 'Medix ' . ucfirst((string) ($t['plan'] ?: 'standard')) . ' subscription (' . ucfirst((string) ($t['billing_cycle'] ?: 'monthly')) . ')';
-        $status = $this->config()['invoice_status'];
+        // 'unpaid' issues it at once (ERPX emails the customer); 'draft' waits for you to release it.
+        $status = in_array($statusOverride, ['draft', 'unpaid'], true) ? $statusOverride : $this->config()['invoice_status'];
 
         [$ok, $data, $err] = $this->call('POST', '/api/v1/invoices.php', [
             'party_id'     => (int) $clientId,
@@ -476,7 +477,7 @@ class NuvisErpService
      * What to do when a clinic is registered: link it to NuvisERPX and raise its first invoice.
      * Never throws; the message is for the developer's toast.
      */
-    public function onClinicRegistered(string $tenantId): array
+    public function onClinicRegistered(string $tenantId, ?string $statusOverride = null): array
     {
         try {
             if (!$this->config()['enabled'] || !$this->isConfigured()) {
@@ -496,7 +497,7 @@ class NuvisErpService
                 return ['ok' => true, 'message' => 'Invoice ' . $last['invoice_number'] . ' already covers ' . $last['period_start'] . ' to ' . $last['period_end']
                     . '. The next one is raised on the renewal date' . (!empty($t['next_renewal_date']) ? ' (' . $t['next_renewal_date'] . ').' : '.')];
             }
-            $r = $this->issueSubscriptionInvoice($tenantId, $t['next_renewal_date'] ?? null);
+            $r = $this->issueSubscriptionInvoice($tenantId, $t['next_renewal_date'] ?? null, $statusOverride);
             if ($r['ok'] && !empty($r['period_end']) && empty($t['next_renewal_date'])) {
                 // First invoice covers this period; the next one falls due the day after it ends.
                 $this->db->prepare("UPDATE tenants SET next_renewal_date = ? WHERE id = ?")

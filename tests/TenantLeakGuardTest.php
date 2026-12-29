@@ -72,6 +72,8 @@ final class TenantLeakGuardTest extends TestCase
             'actions/erp_actions.php' => ['tenant_invoices'], 'src/Services/NuvisErpService.php' => ['tenant_invoices', 'erp_sync_logs'],
             'src/Services/DeveloperAlertService.php' => ['developer_alerts'], 'src/Services/MonitoringService.php' => ['monitoring_incidents'],
             'src/Services/WishBoardService.php' => ['feature_wishes'],
+            // sign-up: sign-in emails are unique across all clinics, and Developer accounts are platform-wide
+            'src/Services/ClinicSignupService.php' => ['doctors'],
             'src/Services/PrescriptionVerificationService.php' => ['prescription_verifications'],
             // reached only after the parent record was found within the clinic
             'src/Services/Cloud/FileStore.php' => ['uploaded_files'], 'src/Services/TaxService.php' => ['invoice_items'],
