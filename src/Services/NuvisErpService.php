@@ -36,6 +36,14 @@ class NuvisErpService
         $this->http = $http;
     }
 
+    private ?EmailService $mailer = null;
+
+    /** Swap the mailer, e.g. in tests. */
+    public function useMailer(?EmailService $mail): void
+    {
+        $this->mailer = $mail;
+    }
+
     // --- Connection config (install-wide) -----------------------------------
 
     public function config(): array
@@ -170,6 +178,7 @@ class NuvisErpService
             $sets[] = "updated_at = CURRENT_TIMESTAMP";
             $stmt = $this->db->prepare("UPDATE tenant_invoices SET " . implode(', ', $sets) . " WHERE id = ?");
             $stmt->execute(array_merge(array_values($fields), [$existing]));
+            $this->notifyIssued((string) $existing);
             return (string) $existing;
         }
 
@@ -178,7 +187,54 @@ class NuvisErpService
         $place = implode(', ', array_fill(0, count($cols), '?'));
         $stmt = $this->db->prepare("INSERT INTO tenant_invoices (id, " . implode(', ', $cols) . ") VALUES (?, {$place})");
         $stmt->execute(array_merge([$id], array_values($fields)));
+        $this->notifyIssued($id);
         return $id;
+    }
+
+    /**
+     * Tell the clinic an invoice is waiting, once, as soon as it is open (not a draft) and recent.
+     * Old invoices that merely turn up in a sync are not announced.
+     */
+    private function notifyIssued(string $invoiceId): void
+    {
+        try {
+            $s = $this->db->prepare("SELECT i.*, t.name AS tenant_name, t.email AS tenant_email, t.billing_email FROM tenant_invoices i JOIN tenants t ON t.id = i.tenant_id WHERE i.id = ?");
+            $s->execute([$invoiceId]);
+            $i = $s->fetch(PDO::FETCH_ASSOC);
+            if (!$i || !empty($i['issued_notice_sent_at']) || !in_array($i['status'], ['issued', 'sent', 'overdue', 'partially_paid'], true)) { return; }
+            if (!empty($i['issue_date']) && strtotime($i['issue_date']) < strtotime('-7 days')) { return; }
+            $to = trim((string) ($i['billing_email'] ?: $i['tenant_email']));
+            if (!filter_var($to, FILTER_VALIDATE_EMAIL)) { return; }
+            $set = function (string $k): string {
+                $q = $this->db->prepare("SELECT setting_value FROM clinic_settings WHERE setting_key = ? LIMIT 1");
+                try { $q->execute([$k]); return trim((string) $q->fetchColumn()); } catch (\Throwable $e) { return ''; }
+            };
+            $h = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES);
+            $rows = [['Invoice', $i['invoice_number']], ['Amount', $i['currency'] . ' $' . number_format((float) $i['amount'] - (float) $i['paid_amount'], 2)]];
+            if (!empty($i['due_date'])) { $rows[] = ['Due', date('d M Y', strtotime($i['due_date']))]; }
+            if ($i['description']) { $rows[] = ['For', $i['description']]; }
+            $tr = '';
+            foreach ($rows as [$k, $v]) { $tr .= '<tr><td style="padding:6px 10px;color:#64748b">' . $h($k) . '</td><td style="padding:6px 10px;font-weight:600">' . $h($v) . '</td></tr>'; }
+            $pay = '';
+            if ($set('pay_bank_account_no') !== '') {
+                $pay .= '<p style="margin:12px 0 4px"><strong>Bank transfer</strong><br>' . $h($set('pay_bank_name')) . ' &middot; ' . $h($set('pay_bank_account_name')) . ' &middot; ' . $h($set('pay_bank_account_no')) . '</p>';
+            }
+            if ($set('pay_mpaisa_number') !== '') {
+                $pay .= '<p style="margin:4px 0"><strong>M-PAiSA</strong><br>' . $h($set('pay_mpaisa_number')) . ($set('pay_mpaisa_name') !== '' ? ' &middot; ' . $h($set('pay_mpaisa_name')) : '') . '</p>';
+            }
+            $html = '<div style="font-family:system-ui,Arial,sans-serif;max-width:520px;margin:auto;color:#0f172a"><p style="margin:0 0 12px"><strong style="color:#164487;font-size:18px">Medix</strong> <span style="color:#64748b;font-size:12px">by Nuvis Technologies</span></p>'
+                . '<h2 style="font-size:18px;margin:8px 0">A new invoice for ' . $h($i['tenant_name']) . '</h2>'
+                . '<table style="border:1px solid #e2e8f0;border-radius:8px;border-collapse:collapse;width:100%;font-size:14px">' . $tr . '</table>'
+                . ($pay !== '' ? '<p style="margin:16px 0 0">Pay by:</p>' . $pay . '<p style="color:#64748b;font-size:12px">Use the invoice number as your payment reference.</p>' : '<p>Contact Nuvis Technologies to arrange payment.</p>')
+                . '<p style="margin-top:16px">After paying, sign in and open Administration &gt; Subscription to report your payment. We will email you a receipt once it is confirmed.</p></div>';
+            $mail = $this->mailer ?? new EmailService($this->db);
+            $r = $mail->sendPlatformEmail($to, 'Your Medix invoice ' . $i['invoice_number'], $html, 'invoice_issued');
+            if (!empty($r['success'])) {
+                $this->db->prepare("UPDATE tenant_invoices SET issued_notice_sent_at = ? WHERE id = ?")->execute([date('Y-m-d H:i:s'), $invoiceId]);
+            }
+        } catch (\Throwable $e) {
+            $this->log('out', 'notify', null, $invoiceId, 'error', 'Invoice email failed: ' . $e->getMessage());
+        }
     }
 
     /**

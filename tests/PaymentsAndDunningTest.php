@@ -144,4 +144,25 @@ class PaymentsAndDunningTest extends TestCase {
         $this->access->run('2026-12-28');
         $this->assertSame('canceled', $this->state('t1'));
     }
+
+    public function testNewOpenInvoiceFromErpEmailsTheClinicOnce(): void {
+        $mail = new EmailService($this->pdo);
+        $sent = [];
+        $mail->useTransport(function (string $to, string $subject, string $html) use (&$sent): array { $sent[] = [$to, $subject, $html]; return ['success' => true]; });
+        $erp = new NuvisErpService($this->pdo);
+        $erp->useMailer($mail);
+        $this->pay->saveDetails(['bank_name' => 'BSP', 'bank_account_no' => '555', 'mpaisa_number' => '999']);
+        $row = ['erp_invoice_id' => 'e77', 'invoice_number' => 'INV-77', 'amount' => 99, 'status' => 'draft', 'issue_date' => date('Y-m-d'), 'due_date' => date('Y-m-d', strtotime('+14 days'))];
+        $erp->upsertInvoice('t1', $row);
+        $this->assertCount(0, $sent, 'drafts are not announced');
+        $erp->upsertInvoice('t1', ['status' => 'issued'] + $row);
+        $this->assertCount(1, $sent, 'released draft is announced');
+        $this->assertSame('t1@clinic.example', $sent[0][0]);
+        $this->assertStringContainsString('INV-77', $sent[0][1]);
+        $this->assertStringContainsString('555', $sent[0][2]);
+        $erp->upsertInvoice('t1', ['status' => 'issued'] + $row);
+        $this->assertCount(1, $sent, 'only once');
+        $erp->upsertInvoice('t1', ['erp_invoice_id' => 'old', 'invoice_number' => 'INV-OLD', 'amount' => 10, 'status' => 'issued', 'issue_date' => '2026-01-01'] );
+        $this->assertCount(1, $sent, 'old invoices found by a sync are not announced');
+    }
 }
