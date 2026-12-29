@@ -330,7 +330,8 @@ $canChart = nxCan('encounters', 'edit') && nxIsClinician();
             </div>
 
             <?php
-            $renderRows = function (array $rows, bool $showDate) use ($statusStyle, $initialsOf) {
+            $queuedIds = array_column($queueItems, 'patient_id');
+            $renderRows = function (array $rows, bool $showDate) use ($statusStyle, $initialsOf, $queuedIds, $csrf) {
                 foreach ($rows as $a):
                     [$badge, $dot] = $statusStyle($a['status'] ?? 'Scheduled'); ?>
                     <tr class="hover:bg-slate-50 transition">
@@ -356,6 +357,13 @@ $canChart = nxCan('encounters', 'edit') && nxIsClinician();
                             <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ring-1 <?= $badge ?>">
                                 <span class="nx-dot !w-1.5 !h-1.5 <?= $dot ?>"></span><?= htmlspecialchars($a['status'] ?? 'Scheduled') ?>
                             </span>
+                            <?php if (!$showDate && !in_array($a['patient_id'] ?? '', $queuedIds, true) && function_exists('nxCan') && nxCan('appointments', 'edit')): ?>
+                                <form method="post" action="actions/appointment_arrive.php" class="mt-1.5">
+                                    <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
+                                    <input type="hidden" name="appointment_id" value="<?= htmlspecialchars($a['id'] ?? '') ?>">
+                                    <button type="submit" class="nx-tap inline-flex items-center gap-1 px-2.5 rounded-lg border border-slate-300 text-[12px] font-semibold text-slate-700 hover:bg-slate-50">Arrived</button>
+                                </form>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach;

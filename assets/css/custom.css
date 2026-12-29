@@ -813,3 +813,23 @@ input[type="checkbox"], input[type="radio"] { border-radius: 6px; }
   .nx-icon-btn { min-width: 44px; }
   td button, td a.btn-secondary, td .btn-secondary { min-height: 40px; }
 }
+
+/* 10. Touch comfort (phones, tablets, anything driven by a finger) ---------- */
+.nx-avatar { overflow-wrap: normal; word-break: normal; white-space: nowrap; }
+@media (pointer: coarse), (max-width: 767px) {
+  .nx-page { min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+  .nx-tap { display: inline-flex; align-items: center; min-height: 40px; }
+  .nx-check { width: 1.25rem; height: 1.25rem; }
+  /* Row actions (Start visit, View invoice, Receipt, Email, Launch visit, Re-open ...) */
+  table a[href][class*="rounded"], table a.btn-secondary, table a.btn-primary { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+  /* Phone and email links in a card are tapped to call or write */
+  td a[href^="tel:"], td a[href^="mailto:"] { display: inline-flex; align-items: center; min-height: 40px; }
+}
+
+/* The bell and profile pop-overs used to hang off their buttons and spill past
+   the left edge on a phone. On a narrow screen they span the header instead. */
+@media (max-width: 639px) {
+  .nx-header :is(.relative):has(> .nx-menu) { position: static; }
+  .nx-header .nx-menu { left: .75rem; right: .75rem; width: auto !important; min-width: 0; top: calc(100% + 6px); transform-origin: top center; }
+  .nx-header .nx-menu { max-height: calc(100vh - var(--nx-header-h) - 5rem); overflow-y: auto; }
+}

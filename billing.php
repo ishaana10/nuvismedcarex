@@ -102,11 +102,11 @@ foreach ($invoices as $inv) {
 <?php endif; ?>
 
 <!-- Financial summary cards -->
-<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6">
     <div class="bg-surface-container-lowest p-4 rounded-2xl border border-outline-variant/30 flex items-center justify-between shadow-xs">
         <div>
             <p class="text-[11px] font-bold text-outline uppercase tracking-wider">Collected Payments</p>
-            <h3 class="text-2xl font-bold text-emerald-600 mt-1">$<?= number_format($totalCollected, 2) ?></h3>
+            <h3 class="text-2xl font-bold text-emerald-600 mt-1"><?= $cur ?><?= number_format($totalCollected, 2) ?></h3>
             <p class="text-[11px] text-outline mt-1">Paid in full</p>
         </div>
         <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -117,7 +117,7 @@ foreach ($invoices as $inv) {
     <div class="bg-surface-container-lowest p-4 rounded-2xl border border-outline-variant/30 flex items-center justify-between shadow-xs">
         <div>
             <p class="text-[11px] font-bold text-outline uppercase tracking-wider">Pending Balances</p>
-            <h3 class="text-2xl font-bold text-amber-600 mt-1">$<?= number_format($totalPending, 2) ?></h3>
+            <h3 class="text-2xl font-bold text-amber-600 mt-1"><?= $cur ?><?= number_format($totalPending, 2) ?></h3>
             <p class="text-[11px] text-outline mt-1">Awaiting patient payment</p>
         </div>
         <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
@@ -128,7 +128,7 @@ foreach ($invoices as $inv) {
     <div class="bg-surface-container-lowest p-4 rounded-2xl border border-outline-variant/30 flex items-center justify-between shadow-xs">
         <div>
             <p class="text-[11px] font-bold text-outline uppercase tracking-wider">Overdue Accounts</p>
-            <h3 class="text-2xl font-bold text-red-600 mt-1">$<?= number_format($totalOverdue, 2) ?></h3>
+            <h3 class="text-2xl font-bold text-red-600 mt-1"><?= $cur ?><?= number_format($totalOverdue, 2) ?></h3>
             <p class="text-[11px] text-outline mt-1">Past due date</p>
         </div>
         <div class="w-12 h-12 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
@@ -139,7 +139,7 @@ foreach ($invoices as $inv) {
     <div class="bg-surface-container-lowest p-4 rounded-2xl border border-outline-variant/30 flex items-center justify-between shadow-xs">
         <div>
             <p class="text-[11px] font-bold text-outline uppercase tracking-wider">Total VAT Collected</p>
-            <h3 class="text-2xl font-bold text-blue-600 mt-1">$<?= number_format($totalVat, 2) ?></h3>
+            <h3 class="text-2xl font-bold text-blue-600 mt-1"><?= $cur ?><?= number_format($totalVat, 2) ?></h3>
             <p class="text-[11px] text-outline mt-1">VAT component</p>
         </div>
         <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -187,8 +187,8 @@ foreach ($invoices as $inv) {
                             </span>
                         </td>
                         <td class="py-3 px-3 text-outline font-medium"><?= htmlspecialchars($inv['service_date']) ?></td>
-                        <td class="py-3 px-3 font-bold text-on-surface">$<?= number_format($inv['amount'], 2) ?></td>
-                        <td class="py-3 px-3 font-semibold text-blue-600">$<?= number_format($inv['total_tax'] ?? 0, 2) ?></td>
+                        <td class="py-3 px-3 font-bold text-on-surface"><?= $cur ?><?= number_format($inv['amount'], 2) ?></td>
+                        <td class="py-3 px-3 font-semibold text-blue-600"><?= $cur ?><?= number_format($inv['total_tax'] ?? 0, 2) ?></td>
                         <td class="py-3 px-3">
                             <?php
                             $statusStyle = match($inv['status']) {
@@ -311,7 +311,7 @@ $nxSignaturesReady = \ClinicFlow\Services\InsuranceService::hasSignatureSupport(
                             <td class="py-3 px-4 font-mono"><?= htmlspecialchars($claim['invoice_id']) ?></td>
                             <td class="py-3 px-4"><?= htmlspecialchars($claim['provider_name']) ?></td>
                             <td class="py-3 px-4 font-mono"><?= htmlspecialchars($claim['policy_number']) ?></td>
-                            <td class="py-3 px-4 font-bold">$<?= number_format((float)$claim['claim_amount'], 2) ?></td>
+                            <td class="py-3 px-4 font-bold"><?= $cur ?><?= number_format((float)$claim['claim_amount'], 2) ?></td>
                             <td class="py-3 px-4">
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold <?= $claim['status'] === 'Approved' ? 'bg-emerald-100 text-emerald-800' : ($claim['status'] === 'Rejected' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800') ?>">
                                     <?= htmlspecialchars($claim['status']) ?>
@@ -1062,7 +1062,7 @@ $reconOff = abs($z['reconciliation']) >= 0.01;
                                             <option value="<?= htmlspecialchars($invItem['id']) ?>"
                                                     data-name="<?= htmlspecialchars($invItem['name']) ?>"
                                                     data-price="<?= htmlspecialchars($invItem['unit_price']) ?>">
-                                                <?= htmlspecialchars($invItem['name']) ?> ($<?= number_format($invItem['unit_price'], 2) ?>)
+                                                <?= htmlspecialchars($invItem['name']) ?> (<?= $cur ?><?= number_format($invItem['unit_price'], 2) ?>)
                                             </option>
                                         <?php endforeach; ?>
                                     </select>

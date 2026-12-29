@@ -12,6 +12,8 @@ require_once __DIR__ . '/config/database.php';
 $pdo = getDB();
 
 $currentTenantId = \ClinicFlow\Shared\TenantContext::getTenantId();
+require_once __DIR__ . '/includes/settings.php';
+$cur = nxCurrencySymbol();
 
 // Settings and identity for the active clinic
 $settingsRows = nxSettings();
@@ -191,8 +193,8 @@ $patientOwed = (float)($invoice['patient_owed'] ?? max(0, $grandTotal - $insuran
                             <span class="font-bold text-slate-900 text-xs block"><?= htmlspecialchars($item['name']) ?></span>
                         </td>
                         <td class="py-3 px-3 text-center font-mono font-semibold text-slate-700"><?= (float)($item['quantity'] ?? 1) ?></td>
-                        <td class="py-3 px-3 text-right font-mono font-semibold text-slate-700">$<?= number_format((float)($item['unit_price'] ?? 0), 2) ?></td>
-                        <td class="py-3 px-4 text-right font-mono font-bold text-slate-900">$<?= number_format((float)($item['total_price'] ?? 0), 2) ?></td>
+                        <td class="py-3 px-3 text-right font-mono font-semibold text-slate-700"><?= $cur ?><?= number_format((float)($item['unit_price'] ?? 0), 2) ?></td>
+                        <td class="py-3 px-4 text-right font-mono font-bold text-slate-900"><?= $cur ?><?= number_format((float)($item['total_price'] ?? 0), 2) ?></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
@@ -215,27 +217,27 @@ $patientOwed = (float)($invoice['patient_owed'] ?? max(0, $grandTotal - $insuran
         <div class="w-full sm:w-72 bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2 font-mono text-xs">
             <div class="flex justify-between text-slate-600">
                 <span>Gross Subtotal:</span>
-                <span class="font-bold text-slate-800">$<?= number_format($subtotal, 2) ?></span>
+                <span class="font-bold text-slate-800"><?= $cur ?><?= number_format($subtotal, 2) ?></span>
             </div>
             <?php if ($taxTotal > 0): ?>
                 <div class="flex justify-between text-slate-600">
                     <span>Tax / VAT Component:</span>
-                    <span class="font-bold text-slate-800">$<?= number_format($taxTotal, 2) ?></span>
+                    <span class="font-bold text-slate-800"><?= $cur ?><?= number_format($taxTotal, 2) ?></span>
                 </div>
             <?php endif; ?>
             <div class="flex justify-between text-slate-900 font-bold border-t border-slate-200 pt-2 text-sm">
                 <span>Invoice Total:</span>
-                <span class="text-blue-700">$<?= number_format($grandTotal, 2) ?></span>
+                <span class="text-blue-700"><?= $cur ?><?= number_format($grandTotal, 2) ?></span>
             </div>
             <?php if ($insuranceCovered > 0): ?>
                 <div class="flex justify-between text-emerald-700 font-semibold pt-1 border-t border-slate-200">
                     <span>Insurance Coverage:</span>
-                    <span>-$<?= number_format($insuranceCovered, 2) ?></span>
+                    <span>-<?= $cur ?><?= number_format($insuranceCovered, 2) ?></span>
                 </div>
             <?php endif; ?>
             <div class="flex justify-between text-slate-900 font-extrabold text-base border-t-2 border-slate-900 pt-2">
                 <span>Patient Balance Due:</span>
-                <span class="text-slate-900">$<?= number_format($patientOwed, 2) ?></span>
+                <span class="text-slate-900"><?= $cur ?><?= number_format($patientOwed, 2) ?></span>
             </div>
         </div>
     </div>
