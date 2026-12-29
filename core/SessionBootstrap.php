@@ -91,4 +91,5 @@ if (!defined('NU_ACCESS_GUARDED')) {
     define('NU_ACCESS_GUARDED', true);
     nxRefreshSessionUser();
     nxGuardRequest();
+    nxEnforceSubscription();
 }

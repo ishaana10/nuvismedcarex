@@ -74,6 +74,7 @@ final class TenantLeakGuardTest extends TestCase
             'src/Services/WishBoardService.php' => ['feature_wishes'],
             // sign-up: sign-in emails are unique across all clinics, and Developer accounts are platform-wide
             'src/Services/ClinicSignupService.php' => ['doctors'],
+            'src/Services/PaymentService.php' => ['doctors'],
             'src/Services/PrescriptionVerificationService.php' => ['prescription_verifications'],
             // reached only after the parent record was found within the clinic
             'src/Services/Cloud/FileStore.php' => ['uploaded_files'], 'src/Services/TaxService.php' => ['invoice_items'],

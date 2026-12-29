@@ -903,3 +903,8 @@ input[type="checkbox"], input[type="radio"] { border-radius: 6px; }
 .rg-submit:hover{background:#12386f}
 .rg-foot{font-size:13px;color:#64748b;text-align:center;margin:0}
 .rg-foot a{color:#1d4ed8;font-weight:600}
+.rg-link{display:inline-block;text-decoration:none;text-align:center}
+.nx-pay{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.nx-pay>div{border:1px solid rgba(100,116,139,.28);border-radius:14px;padding:14px 16px;font-size:13px;display:flex;flex-direction:column;gap:3px}
+.nx-pay dt{color:#64748b;font-size:11px}
+.nx-pay dd{margin:0 0 4px;font-weight:700;font-family:ui-monospace,monospace}

@@ -38,6 +38,10 @@ $subSummary = $subscriptionService->getSummary($currentTenantId);
 $tenantRow = \ClinicFlow\Shared\Container::getInstance()->get(\ClinicFlow\Services\TenantService::class)->getTenantById($currentTenantId) ?? [];
 $erpService = \ClinicFlow\Shared\Container::getInstance()->get(\ClinicFlow\Services\NuvisErpService::class);
 $tenantInvoices = $erpService->listInvoices($currentTenantId);
+$paymentService = \ClinicFlow\Shared\Container::getInstance()->get(\ClinicFlow\Services\PaymentService::class);
+$payDetails = $paymentService->details();
+$payableInvoices = $paymentService->payableInvoices($currentTenantId);
+$payClaims = $paymentService->claimsFor($currentTenantId);
 $tenantInvoiceSummary = $erpService->invoiceSummary($currentTenantId);
 
 $pagination = getPaginationParams(10, [5, 10, 25, 50, 100], $pdo);
@@ -681,6 +685,71 @@ function openLocationModal(data) {
                 </table>
             </div>
             <p class="text-[11px] text-slate-400 mb-6">Invoices are issued and reconciled in NuvisERPX; the status here updates automatically once a payment is reconciled.</p>
+        </div>
+
+        <!-- How to pay, and report a payment -->
+        <div>
+            <h3 class="text-sm font-bold text-on-surface mb-3 flex items-center gap-1.5"><span class="material-symbols-outlined text-[18px] text-slate-400">account_balance</span>How to pay</h3>
+            <?php if ($payDetails['bank_account_no'] === '' && $payDetails['mpaisa_number'] === ''): ?>
+                <p class="text-xs text-slate-500">Payment details will appear here. Contact Nuvis Technologies to arrange payment.</p>
+            <?php else: ?>
+                <div class="nx-pay">
+                    <?php if ($payDetails['bank_account_no'] !== ''): ?>
+                        <div>
+                            <strong class="text-sm">Bank transfer</strong>
+                            <dl>
+                                <?php foreach ([['Bank', $payDetails['bank_name']], ['Account name', $payDetails['bank_account_name']], ['Account number', $payDetails['bank_account_no']], ['Branch', $payDetails['bank_branch']]] as [$k, $v]): if ($v === '') continue; ?>
+                                    <dt><?= htmlspecialchars($k) ?></dt><dd><?= htmlspecialchars($v) ?></dd>
+                                <?php endforeach; ?>
+                            </dl>
+                        </div>
+                    <?php endif; ?>
+                    <?php if ($payDetails['mpaisa_number'] !== ''): ?>
+                        <div>
+                            <strong class="text-sm">M-PAiSA</strong>
+                            <dl>
+                                <dt>Number or merchant code</dt><dd><?= htmlspecialchars($payDetails['mpaisa_number']) ?></dd>
+                                <?php if ($payDetails['mpaisa_name'] !== ''): ?><dt>Account name</dt><dd><?= htmlspecialchars($payDetails['mpaisa_name']) ?></dd><?php endif; ?>
+                            </dl>
+                        </div>
+                    <?php endif; ?>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-2">Use your invoice number as the payment reference. <?= htmlspecialchars($payDetails['instructions']) ?></p>
+            <?php endif; ?>
+
+            <?php if ($payableInvoices && nxCan('settings', 'edit')): ?>
+                <form action="actions/payment_claim.php" method="POST" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30">
+                    <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
+                    <div class="sm:col-span-2 font-bold text-sm text-on-surface">I have paid an invoice</div>
+                    <div><label class="form-label">Invoice</label><select name="invoice_id" class="form-select"><?php foreach ($payableInvoices as $pi): ?><option value="<?= htmlspecialchars($pi['id']) ?>"><?= htmlspecialchars($pi['invoice_number'] ?: ('#' . substr($pi['id'], 0, 8))) ?> - <?= htmlspecialchars($pi['currency']) ?> $<?= number_format((float)$pi['amount'] - (float)$pi['paid_amount'], 2) ?> owing</option><?php endforeach; ?></select></div>
+                    <div><label class="form-label">Paid by</label><select name="method" class="form-select"><option value="bank">Bank transfer</option><option value="mpaisa">M-PAiSA</option></select></div>
+                    <div><label class="form-label">Transaction reference</label><input type="text" name="reference" class="form-input" maxlength="60" required placeholder="From your bank or M-PAiSA receipt"></div>
+                    <div><label class="form-label">Amount paid</label><input type="number" name="amount" step="0.01" min="0.01" class="form-input" required value="<?= htmlspecialchars(number_format((float)$payableInvoices[0]['amount'] - (float)$payableInvoices[0]['paid_amount'], 2, '.', '')) ?>"></div>
+                    <div><label class="form-label">Date paid</label><input type="date" name="paid_date" class="form-input" max="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d') ?>" required></div>
+                    <div><label class="form-label">Note <span class="font-normal text-slate-400">(optional)</span></label><input type="text" name="note" class="form-input" maxlength="255"></div>
+                    <div class="sm:col-span-2 flex items-center justify-between gap-3"><span class="text-[11px] text-slate-500">We check it against our account, then email you a receipt.</span><button type="submit" class="px-4 py-2 rounded-xl bg-primary text-white font-bold text-xs">Report payment</button></div>
+                </form>
+            <?php endif; ?>
+
+            <?php if ($payClaims): ?>
+                <div class="overflow-x-auto rounded-xl border border-outline-variant/30 mt-4">
+                    <table class="w-full text-xs">
+                        <thead class="bg-surface-container-low text-slate-500 uppercase tracking-wider text-[10px]"><tr><th class="text-left px-3 py-2.5 font-bold">Reported</th><th class="text-left px-3 py-2.5 font-bold">Invoice</th><th class="text-right px-3 py-2.5 font-bold">Amount</th><th class="text-left px-3 py-2.5 font-bold">Reference</th><th class="text-left px-3 py-2.5 font-bold">Status</th></tr></thead>
+                        <tbody class="divide-y divide-outline-variant/20">
+                            <?php $claimChip = ['pending' => 'bg-amber-100 text-amber-800', 'confirmed' => 'bg-emerald-100 text-emerald-800', 'rejected' => 'bg-rose-100 text-rose-800'];
+                            foreach ($payClaims as $pc): ?>
+                                <tr>
+                                    <td class="px-3 py-2.5 whitespace-nowrap text-slate-500"><?= htmlspecialchars(date('d M Y', strtotime($pc['submitted_at']))) ?></td>
+                                    <td class="px-3 py-2.5 whitespace-nowrap font-mono font-bold"><?= htmlspecialchars((string)$pc['invoice_number']) ?></td>
+                                    <td class="px-3 py-2.5 whitespace-nowrap text-right font-bold">$<?= number_format((float)$pc['amount'], 2) ?></td>
+                                    <td class="px-3 py-2.5 whitespace-nowrap font-mono text-[11px] text-slate-500"><?= htmlspecialchars($pc['reference']) ?></td>
+                                    <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold <?= $claimChip[$pc['status']] ?? 'bg-slate-100 text-slate-600' ?>"><?= htmlspecialchars(ucfirst($pc['status'])) ?></span> <?= $pc['status'] === 'confirmed' ? '<span class="font-mono text-[10px] text-slate-500">' . htmlspecialchars((string)$pc['receipt_no']) . '</span>' : '' ?><?= $pc['status'] === 'rejected' && $pc['decision_note'] ? '<div class="text-[11px] text-rose-700">' . htmlspecialchars($pc['decision_note']) . '</div>' : '' ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
         </div>
 
         <div>

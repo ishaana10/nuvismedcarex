@@ -26,6 +26,9 @@ $tenantService = \ClinicFlow\Shared\Container::getInstance()->get(\ClinicFlow\Se
 $tenantsList = $tenantService->getAllTenants();
 $planService = \ClinicFlow\Shared\Container::getInstance()->get(\ClinicFlow\Services\PlanService::class);
 $allPlans = $planService->all();
+$paymentService = \ClinicFlow\Shared\Container::getInstance()->get(\ClinicFlow\Services\PaymentService::class);
+$pendingClaims = $paymentService->pending();
+$payDetails = $paymentService->details();
 $currentTenantId = \ClinicFlow\Shared\TenantContext::getTenantId();
 $labOrderService = \ClinicFlow\Shared\Container::getInstance()->get(\ClinicFlow\Services\LabOrderService::class);
 $uploadService = \ClinicFlow\Shared\Container::getInstance()->get(\ClinicFlow\Services\FileUploadService::class);
@@ -153,7 +156,7 @@ $fmtBytes = function ($b) {
     </button>
     <button type="button" data-on-click="switchDevTab('subscriptions')" id="dev-tab-btn-subscriptions" class="px-4 py-2.5 rounded-t-xl transition flex items-center gap-1.5 text-on-surface-variant hover:bg-surface-container-high">
         <span class="material-symbols-outlined text-base">credit_card</span>
-        <span>Subscriptions &amp; Payments</span>
+        <span>Subscriptions &amp; Payments<?= $pendingClaims ? ' (' . count($pendingClaims) . ')' : '' ?></span>
     </button>
     <button type="button" data-on-click="switchDevTab('plans')" id="dev-tab-btn-plans" class="px-4 py-2.5 rounded-t-xl transition flex items-center gap-1.5 text-on-surface-variant hover:bg-surface-container-high">
         <span class="material-symbols-outlined text-base">workspace_premium</span>
@@ -364,6 +367,50 @@ $fmtBytes = function ($b) {
 
     <!-- Subscriptions & Payments Panel -->
     <div id="dev-panel-subscriptions" class="hidden space-y-6">
+        <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-6 shadow-xs space-y-4">
+            <h2 class="text-xs font-bold text-primary uppercase tracking-wider flex items-center gap-2"><span class="material-symbols-outlined text-base">task_alt</span><span>Payments to confirm</span></h2>
+            <p class="text-xs text-slate-600">A clinic reports a bank or M-PAiSA payment here. Check it against your account first, then confirm. Confirming marks the invoice paid, records it in NuvisERPX, reopens the clinic if it was limited, and emails the clinic a receipt.</p>
+            <?php if (!$pendingClaims): ?>
+                <p class="text-xs text-slate-400">Nothing is waiting.</p>
+            <?php endif; ?>
+            <?php foreach ($pendingClaims as $pc): ?>
+                <div class="rounded-xl border border-outline-variant/30 p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <div><strong><?= htmlspecialchars((string)$pc['tenant_name']) ?></strong> reports <strong><?= htmlspecialchars((string)$pc['currency']) ?> $<?= number_format((float)$pc['amount'], 2) ?></strong> for invoice <span class="font-mono font-bold"><?= htmlspecialchars((string)$pc['invoice_number']) ?></span> (<?= htmlspecialchars((string)$pc['currency']) ?> $<?= number_format((float)$pc['invoice_amount'], 2) ?>)</div>
+                        <span class="text-[11px] text-slate-500"><?= htmlspecialchars(date('d M Y H:i', strtotime($pc['submitted_at']))) ?></span>
+                    </div>
+                    <div class="text-xs text-slate-600"><?= htmlspecialchars(\ClinicFlow\Services\PaymentService::METHODS[$pc['method']] ?? $pc['method']) ?> on <?= htmlspecialchars(date('d M Y', strtotime((string)$pc['paid_date']))) ?> &middot; Reference <span class="font-mono font-bold"><?= htmlspecialchars($pc['reference']) ?></span><?= $pc['note'] ? ' &middot; ' . htmlspecialchars($pc['note']) : '' ?> &middot; by <?= htmlspecialchars((string)$pc['submitted_by']) ?></div>
+                    <div class="flex flex-wrap items-end gap-3">
+                        <form action="actions/payment_review.php" method="POST">
+                            <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>"><input type="hidden" name="action" value="confirm_payment"><input type="hidden" name="claim_id" value="<?= htmlspecialchars($pc['id']) ?>">
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">Confirm payment received</button>
+                        </form>
+                        <form action="actions/payment_review.php" method="POST" class="flex items-end gap-2">
+                            <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>"><input type="hidden" name="action" value="reject_payment"><input type="hidden" name="claim_id" value="<?= htmlspecialchars($pc['id']) ?>">
+                            <input type="text" name="reason" class="form-input" maxlength="255" placeholder="Reason (the clinic is told)">
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs">Reject</button>
+                        </form>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+
+        <form action="actions/payment_review.php" method="POST" class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-6 shadow-xs space-y-4">
+            <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>"><input type="hidden" name="action" value="save_payment_details">
+            <h2 class="text-xs font-bold text-primary uppercase tracking-wider flex items-center gap-2"><span class="material-symbols-outlined text-base">account_balance</span><span>Where clinics pay</span></h2>
+            <p class="text-xs text-slate-600">Shown to every clinic on its Subscription page. Leave a method blank to hide it.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><label class="form-label">Bank</label><input type="text" name="bank_name" value="<?= htmlspecialchars($payDetails['bank_name']) ?>" class="form-input" maxlength="120"></div>
+                <div><label class="form-label">Branch</label><input type="text" name="bank_branch" value="<?= htmlspecialchars($payDetails['bank_branch']) ?>" class="form-input" maxlength="120"></div>
+                <div><label class="form-label">Account name</label><input type="text" name="bank_account_name" value="<?= htmlspecialchars($payDetails['bank_account_name']) ?>" class="form-input" maxlength="120"></div>
+                <div><label class="form-label">Account number</label><input type="text" name="bank_account_no" value="<?= htmlspecialchars($payDetails['bank_account_no']) ?>" class="form-input font-mono" maxlength="120"></div>
+                <div><label class="form-label">M-PAiSA number or merchant code</label><input type="text" name="mpaisa_number" value="<?= htmlspecialchars($payDetails['mpaisa_number']) ?>" class="form-input font-mono" maxlength="120"></div>
+                <div><label class="form-label">M-PAiSA account name</label><input type="text" name="mpaisa_name" value="<?= htmlspecialchars($payDetails['mpaisa_name']) ?>" class="form-input" maxlength="120"></div>
+                <div class="sm:col-span-2"><label class="form-label">Extra instructions <span class="font-normal text-slate-400">(optional)</span></label><input type="text" name="instructions" value="<?= htmlspecialchars($payDetails['instructions']) ?>" class="form-input" maxlength="500" placeholder="e.g. Email the slip to accounts@..."></div>
+            </div>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-primary text-white font-bold text-xs">Save payment details</button>
+        </form>
+
         <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-6 shadow-xs space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-outline-variant/20">
                 <div>
