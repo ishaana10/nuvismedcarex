@@ -79,7 +79,7 @@ final class ContentSecurityPolicyTest extends TestCase
     }
 
     /** Emails are not web pages, so they keep inline styles. */
-    private const EMAIL_FILES = ['EmailService.php', 'send_email.php', 'test_email.php', 'MonitoringService.php'];
+    private const EMAIL_FILES = ['EmailService.php', 'send_email.php', 'test_email.php', 'MonitoringService.php', 'TenantNotificationService.php'];
 
     public function testNoInlineStyleAttributesRemainInPages(): void
     {
