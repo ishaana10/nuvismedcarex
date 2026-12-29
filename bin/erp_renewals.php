@@ -1,7 +1,8 @@
 <?php
 /**
- * Raise the next subscription invoice in NuvisERPX for every clinic whose renewal date has arrived,
- * then move that date on by one billing period.
+ * Daily billing job: (1) raise the next subscription invoice in NuvisERPX for every clinic whose renewal
+ * date has arrived and move that date on, then (2) send due-date reminders and limit or suspend clinics
+ * whose invoices are overdue (3 days before: reminder; after the due date: read-only; 7 days after: suspended).
  *
  *   php bin/erp_renewals.php             run now
  *   php bin/erp_renewals.php 2027-01-15  run as if today were that date (still raises real invoices)
@@ -20,4 +21,7 @@ $today = $argv[1] ?? null;
 [$raised, $failed, $messages] = (new NuvisErpService(getDB()))->invoiceDueRenewals($today);
 foreach ($messages as $m) { echo $m . "\n"; }
 echo "Raised {$raised}, failed {$failed}.\n";
+
+$d = (new \ClinicFlow\Services\SubscriptionAccessService(getDB(), new \ClinicFlow\Services\EmailService(getDB())))->run($today);
+echo "Reminders {$d['reminded']}, past due {$d['past_due']}, suspended {$d['suspended']}.\n";
 exit($failed > 0 ? 1 : 0);

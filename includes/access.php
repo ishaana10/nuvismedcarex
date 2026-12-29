@@ -108,6 +108,8 @@ if (!function_exists('nxAccess')) {
         'actions/integration_actions.php' => ['developer', 'full'],
         'actions/encryption_actions.php'  => ['developer', 'full'],
         'actions/plan_actions.php'        => ['developer', 'full'],
+        'actions/payment_review.php'      => ['developer', 'full'],
+        'actions/payment_claim.php'       => ['settings', 'edit'],
     ]);
 
     define('NX_LEVELS', ['view' => AccessControl::VIEW, 'edit' => AccessControl::EDIT, 'full' => AccessControl::FULL]);
@@ -394,4 +396,65 @@ if (!function_exists('nxAccess')) {
         }
         requireAccess($module, $level);
     }
+    /**
+     * An unpaid clinic is limited (see SubscriptionAccessService): "past_due" can look but not change
+     * anything, "suspended" can only reach Subscription and sign out. Developers are never limited.
+     */
+    function nxEnforceSubscription(): void
+    {
+        if (PHP_SAPI === 'cli' || empty($_SESSION['authenticated']) || nxCurrentRole() === 'Developer') return;
+        $tenant = \ClinicFlow\Shared\TenantContext::getTenantId();
+        $c = $_SESSION['sub_state'] ?? null;
+        if (!is_array($c) || ($c['t'] ?? '') !== $tenant || (time() - (int) ($c['at'] ?? 0)) > 20) {
+            $state = 'active';
+            try {
+                $st = getDB()->prepare("SELECT COALESCE(subscription_status, 'active') FROM tenants WHERE id = ? LIMIT 1");
+                $st->execute([$tenant]);
+                $state = (string) ($st->fetchColumn() ?: 'active');
+            } catch (\Throwable $e) {
+                return; // never lock a clinic out because of a transient database error
+            }
+            $c = $_SESSION['sub_state'] = ['t' => $tenant, 's' => $state, 'at' => time()];
+        }
+        if (!in_array($c['s'], ['past_due', 'suspended'], true)) return;
+
+        $rel = nxScriptRelativePath();
+        if (in_array($rel, ['actions/logout.php', 'actions/change_password.php', 'actions/payment_claim.php', 'subscription_suspended.php', 'api/auth.php'], true)) return;
+        $wantsJson = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
+            || str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json');
+        $root = nxAppBasePath();
+
+        if ($c['s'] === 'suspended') {
+            if ($rel === 'admin.php' && ($_GET['tab'] ?? '') === 'subscription') return;
+            if ($wantsJson) {
+                http_response_code(402);
+                header('Content-Type: application/json');
+                echo json_encode(['success' => false, 'error' => 'This clinic is suspended until its invoice is paid.']);
+                exit;
+            }
+            header('Location: ' . $root . 'subscription_suspended.php');
+            exit;
+        }
+
+        // past_due: read-only
+        $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+        if (in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)) {
+            if (empty($_SESSION['sub_warned']) && !$wantsJson && $method === 'GET') {
+                $_SESSION['sub_warned'] = true;
+                setToast('Payment overdue', 'Your subscription invoice is overdue, so this clinic is read-only until it is paid. Open Administration > Subscription to pay.', 'error');
+            }
+            return;
+        }
+        if ($wantsJson) {
+            http_response_code(402);
+            header('Content-Type: application/json');
+            echo json_encode(['success' => false, 'error' => 'Your subscription invoice is overdue, so this clinic is read-only until it is paid.']);
+            exit;
+        }
+        setToast('Read-only until paid', 'Your subscription invoice is overdue, so changes are paused. Open Administration > Subscription to pay.', 'error');
+        $ref = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+        header('Location: ' . ($ref !== '' && parse_url($ref, PHP_URL_HOST) === parse_url('//' . ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST) ? $ref : $root . 'index.php'));
+        exit;
+    }
 }
+

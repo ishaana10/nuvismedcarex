@@ -545,6 +545,22 @@ class NuvisErpService
         return [$raised, $failed, $msgs];
     }
 
+    /**
+     * Record a received payment against an invoice in NuvisERPX. Returns [ok, error].
+     * ERPX then marks the invoice paid and sends its own paid event.
+     */
+    public function recordPayment(string $erpInvoiceId, float $amount, string $date, string $method): array
+    {
+        if (!$this->isConfigured() || $erpInvoiceId === '') {
+            return [false, 'NuvisERPX is not connected'];
+        }
+        [$ok, , $err] = $this->call('POST', '/api/v1/invoices.php?action=pay&id=' . rawurlencode($erpInvoiceId), [
+            'amount' => $amount, 'payment_date' => $date, 'method' => $method,
+        ]);
+        $this->log('out', 'payment.record', null, $erpInvoiceId, $ok ? 'ok' : 'error', $ok ? 'Payment recorded' : $err);
+        return [$ok, $err];
+    }
+
     /** Last day covered by a period that starts on $start. */
     private function periodEnd(string $start, string $cycle): string
     {
