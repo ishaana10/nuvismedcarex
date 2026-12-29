@@ -867,3 +867,39 @@ input[type="checkbox"], input[type="radio"] { border-radius: 6px; }
 /* Plan editor: tick-box rows (the prebuilt Tailwind has no gap-x-5 / gap-y-2). */
 .nx-checks{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:4px}
 .nx-checks label{display:flex;align-items:center;gap:6px}
+
+/* Public clinic sign-up page */
+.rg-wrap{max-width:760px;margin:0 auto;padding:32px 20px 56px}
+.rg-h1{font-size:28px;font-weight:600;letter-spacing:-.01em;margin:20px 0 6px}
+.rg-lead{color:#64748b;font-size:14px;margin:0 0 20px}
+.rg-form{display:flex;flex-direction:column;gap:22px}
+.rg-set{border:1px solid rgba(100,116,139,.28);border-radius:14px;padding:16px 18px 18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.rg-set legend{font-weight:600;font-size:14px;padding:0 6px}
+.rg-field{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600}
+.rg-opt{font-weight:400;color:#94a3b8}
+.rg-help{font-weight:400;color:#64748b;font-size:12px}
+.rg-err{color:#b91c1c;font-size:12px;font-weight:500}
+.rg-note{border-radius:12px;padding:12px 14px;font-size:13px;margin:0 0 18px;border:1px solid}
+.rg-ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+.rg-bad{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+.rg-trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.rg-cycle{display:flex;gap:18px;font-size:13px;font-weight:600}
+.rg-cycle label{display:flex;align-items:center;gap:6px}
+.rg-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.rg-plan{display:block;cursor:pointer;position:relative}
+.rg-plan input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+.rg-plan-body{display:flex;flex-direction:column;gap:6px;height:100%;border:2px solid rgba(100,116,139,.28);border-radius:14px;padding:14px 16px;font-size:13px}
+.rg-plan input:checked + .rg-plan-body{border-color:#164487;background:rgba(22,68,135,.06)}
+.rg-plan input:focus-visible + .rg-plan-body{outline:3px solid #93c5fd;outline-offset:2px}
+.rg-plan-name{font-size:16px;font-weight:700}
+.rg-plan-price{font-size:20px;font-weight:700;color:#164487}
+.rg-plan-price small{font-size:12px;font-weight:500;color:#64748b}
+.rg-plan-desc{color:#64748b}
+.rg-plan ul{margin:4px 0 0;padding-left:18px;color:#334155;list-style:disc}
+.rg-y{display:none}
+.rg-form:has(input[name=cycle][value=yearly]:checked) .rg-m{display:none}
+.rg-form:has(input[name=cycle][value=yearly]:checked) .rg-y{display:block}
+.rg-submit{background:#164487;color:#fff;border:0;border-radius:12px;padding:13px 18px;font-weight:700;font-size:15px;cursor:pointer}
+.rg-submit:hover{background:#12386f}
+.rg-foot{font-size:13px;color:#64748b;text-align:center;margin:0}
+.rg-foot a{color:#1d4ed8;font-weight:600}

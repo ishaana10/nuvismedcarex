@@ -6,6 +6,7 @@ require_once __DIR__ . '/core/SessionBootstrap.php';
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/config/version.php';
 require_once __DIR__ . '/includes/security.php';
+require_once __DIR__ . '/includes/autoloader.php';
 
 if (isset($_SESSION['authenticated']) && $_SESSION['authenticated'] === true) {
     header("Location: index.php");
@@ -15,6 +16,7 @@ if (isset($_SESSION['authenticated']) && $_SESSION['authenticated'] === true) {
 $toast = getToast();
 $csrfToken = generateCsrfToken();
 $expired = isset($_GET['expired']);
+try { $signupOpen = count((new \ClinicFlow\Services\PlanService(getDB()))->all(true)) > 0; } catch (\Throwable $e) { $signupOpen = false; }
 ?>
 <!DOCTYPE html>
 <html class="h-full" lang="en">
@@ -97,6 +99,9 @@ $expired = isset($_GET['expired']);
                         <span id="login-label">Sign in</span>
                     </button>
                 </form>
+                <?php if (!empty($signupOpen)): ?>
+                    <p class="mt-6 text-center text-[13px] text-slate-500">New clinic? <a href="register_clinic.php" class="nx-tap font-semibold text-blue-700 hover:underline">Register your clinic</a></p>
+                <?php endif; ?>
             </div>
         </div>
 

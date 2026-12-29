@@ -76,6 +76,13 @@ function validateCsrfRequest(): void {
  * 10 hex chars fits the existing password_resets.otp VARCHAR(10) column.
  */
 /** Why a password is not acceptable, or null when it is fine. One rule for every place a password is set. */
+/** Address of this app as the browser reached it, for links in emails. */
+function nxAppBaseUrl(): string {
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    $dir = str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/actions/x.php')));
+    return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . ($dir === '/' || $dir === '.' ? '' : rtrim($dir, '/'));
+}
+
 function nxPasswordProblem(string $pw): ?string {
     if (strlen($pw) < 10 || !preg_match('/[A-Z]/', $pw) || !preg_match('/[a-z]/', $pw) || !preg_match('/[0-9]/', $pw)) {
         return 'Use at least 10 characters with a capital letter, a small letter and a number.';
@@ -155,7 +162,7 @@ function nxRequireCsrfForMutations(string $action, array $readOnlyActions): void
  */
 function requireAuth(): void {
     $scriptName = basename($_SERVER['PHP_SELF'] ?? '');
-    if (in_array($scriptName, ['login.php', 'install.php', 'forgot_password.php', 'verify_prescription.php', 'verify_clinic_email.php'])) {
+    if (in_array($scriptName, ['login.php', 'install.php', 'forgot_password.php', 'verify_prescription.php', 'verify_clinic_email.php', 'register_clinic.php'])) {
         return;
     }
 

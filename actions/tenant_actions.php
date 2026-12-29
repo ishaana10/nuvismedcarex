@@ -21,13 +21,6 @@ $tenantService = Container::getInstance()->get(TenantService::class);
 $logger = Container::getInstance()->get(Logger::class);
 
 
-/** Address of this app as the browser reached it, for links in emails. */
-function nxAppBaseUrl(): string {
-    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
-    $dir = str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/actions/x.php')));
-    return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . ($dir === '/' || $dir === '.' ? '' : rtrim($dir, '/'));
-}
-
 if ($action === 'resend_verification') {
     requireRole(['Developer']);
     $tid = trim($_POST['tenant_id'] ?? '');
