@@ -5,6 +5,7 @@
  *  - sync_now         : pull invoices from NuvisERPX
  *  - record_invoice   : manually add/update an invoice (onboarding / testing)
  *  - set_invoice_status : manually move an invoice's status (incl. mark paid)
+ *  - invoice_now      : raise this clinic's subscription invoice (and customer) in NuvisERPX
  */
 require_once __DIR__ . '/../core/SessionBootstrap.php';
 require_once __DIR__ . '/../config/database.php';
@@ -77,6 +78,18 @@ if ($action === 'record_invoice') {
     } catch (\Throwable $e) {
         $logger->error('ERP record_invoice: ' . $e->getMessage());
         setToast('Error', 'Could not save the invoice.', 'error');
+    }
+    header('Location: ' . $back);
+    exit;
+}
+
+if ($action === 'invoice_now') {
+    $tenantId = trim($_POST['tenant_id'] ?? '');
+    if ($tenantId === '' || !$erp->isConfigured()) {
+        setToast('NuvisERPX', $tenantId === '' ? 'Choose a clinic.' : 'NuvisERPX is not connected yet. Add its address and API key first.', 'error');
+    } else {
+        $r = $erp->onClinicRegistered($tenantId);
+        setToast($r['ok'] ? 'NuvisERPX' : 'NuvisERPX', $r['message'], $r['ok'] ? 'success' : 'error');
     }
     header('Location: ' . $back);
     exit;

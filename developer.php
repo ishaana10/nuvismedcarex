@@ -301,6 +301,14 @@ $fmtBytes = function ($b) {
                                 <?php if (!empty($tnt['nuvis_erp_client_id'])): ?>
                                     <div class="col-span-2 text-primary font-bold"><span class="text-slate-400 font-normal">Nuvis ERP ID:</span> <?= htmlspecialchars($tnt['nuvis_erp_client_id']) ?></div>
                                 <?php endif; ?>
+                                <?php if ((float)($tnt['plan_price'] ?? 0) > 0 && $erpService->isConfigured()): ?>
+                                    <form action="actions/erp_actions.php" method="POST" class="col-span-2">
+                                        <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
+                                        <input type="hidden" name="action" value="invoice_now">
+                                        <input type="hidden" name="tenant_id" value="<?= htmlspecialchars($tnt['id']) ?>">
+                                        <button type="submit" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-[10px] text-slate-700">Create invoice in NuvisERPX</button>
+                                    </form>
+                                <?php endif; ?>
                                 <div class="col-span-2"><span class="text-slate-400">Tenant ID:</span> <?= htmlspecialchars($tnt['id']) ?></div>
                             </div>
 
@@ -516,7 +524,7 @@ $fmtBytes = function ($b) {
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div><label class="form-label">NuvisERPX base URL</label><input type="url" name="base_url" value="<?= htmlspecialchars($erpConfig['base_url']) ?>" placeholder="https://erp.nuvistechnologies.com.fj" class="form-input"></div>
                     <div><label class="form-label">API key</label><input type="text" name="api_key" value="<?= htmlspecialchars($erpConfig['api_key']) ?>" placeholder="Bearer token from NuvisERPX" class="form-input" autocomplete="off"></div>
-                    <div class="sm:col-span-2"><label class="form-label">Webhook signing secret</label><input type="text" name="webhook_secret" value="<?= htmlspecialchars($erpConfig['webhook_secret']) ?>" placeholder="Leave blank to auto-generate" class="form-input" autocomplete="off"><p class="text-[11px] text-slate-400 mt-1">NuvisERPX signs each webhook with HMAC-SHA256 of the body using this secret (header <code class="font-mono">X-Nuvis-Signature</code>).</p></div>
+                    <div class="sm:col-span-2"><label class="form-label">Webhook signing secret</label><input type="text" name="webhook_secret" value="<?= htmlspecialchars($erpConfig['webhook_secret']) ?>" placeholder="Leave blank to auto-generate" class="form-input" autocomplete="off"><p class="text-[11px] text-slate-400 mt-1">NuvisERPX signs each webhook with HMAC-SHA256 of the body using this secret (header <code class="font-mono">X-ERPX-Signature</code>).</p></div>
                 </div>
                 <div class="flex items-center gap-4 pt-1">
                     <label class="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="enabled" <?= $erpConfig['enabled'] ? 'checked' : '' ?> class="rounded"> Integration enabled</label>
