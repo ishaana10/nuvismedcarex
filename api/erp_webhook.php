@@ -19,7 +19,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $rawBody = file_get_contents('php://input') ?: '';
-$signature = $_SERVER['HTTP_X_NUVIS_SIGNATURE']
+$signature = $_SERVER['HTTP_X_ERPX_SIGNATURE']
+    ?? $_SERVER['HTTP_X_NUVIS_SIGNATURE']
     ?? $_SERVER['HTTP_X_SIGNATURE']
     ?? ($_SERVER['HTTP_X_HUB_SIGNATURE_256'] ?? '');
 

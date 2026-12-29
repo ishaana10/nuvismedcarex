@@ -22,10 +22,18 @@ class NuvisErpService
     private const PAID_STATUSES = ['paid'];
 
     private PDO $db;
+    /** @var callable|null replaces the real HTTP call (tests) */
+    private $http = null;
 
     public function __construct(PDO $db)
     {
         $this->db = $db;
+    }
+
+    /** Swap the HTTP client, e.g. in tests: fn(string $method, string $url, array $headers, ?string $body): array{status:int,body:string,error:string} */
+    public function useHttp(?callable $http): void
+    {
+        $this->http = $http;
     }
 
     // --- Connection config (install-wide) -----------------------------------
@@ -39,6 +47,8 @@ class NuvisErpService
             'api_key'        => $g('erp_api_key'),
             'webhook_secret' => $g('erp_webhook_secret'),
             'last_sync'      => $g('erp_last_sync'),
+            // How new subscription invoices arrive in NuvisERPX: 'draft' (you release them) or 'unpaid' (issued at once).
+            'invoice_status' => $g('erp_invoice_status', 'draft') === 'unpaid' ? 'unpaid' : 'draft',
         ];
     }
 
@@ -66,7 +76,9 @@ class NuvisErpService
     {
         $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
         $host = $_SERVER['HTTP_HOST'] ?? 'your-domain';
-        return $scheme . '://' . $host . '/api/erp_webhook.php';
+        // The app may live in a sub-folder (e.g. /NuvisMedcareX), so build from this script's own path.
+        $dir = rtrim(preg_replace('#/(actions|api)$#', '', str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'))), '/');
+        return $scheme . '://' . $host . $dir . '/api/erp_webhook.php';
     }
 
     // --- Invoices -----------------------------------------------------------
@@ -149,6 +161,10 @@ class NuvisErpService
         ];
 
         if ($existing) {
+            // A partial update (e.g. a webhook without period dates) must not blank what we already hold.
+            foreach (['invoice_number', 'description', 'period_start', 'period_end', 'issue_date', 'due_date', 'pdf_url', 'erp_reference'] as $keep) {
+                if ($fields[$keep] === null) { unset($fields[$keep]); }
+            }
             $sets = [];
             foreach ($fields as $k => $v) { $sets[] = "`{$k}` = ?"; }
             $sets[] = "updated_at = CURRENT_TIMESTAMP";
@@ -246,16 +262,16 @@ class NuvisErpService
         $tenantId = $this->resolveTenant($inv);
 
         try {
-            if (in_array($event, ['invoice.created', 'invoice.updated', 'invoice.issued', 'invoice.sent', ''], true)) {
+            if (in_array($event, ['invoice.created', 'invoice.updated', 'invoice.issued', 'invoice.sent', 'invoice.partially_paid', 'invoice.cancelled', 'invoice.overdue', ''], true)) {
                 if (!$tenantId) {
                     return [false, 'Unknown tenant / client', 422];
                 }
                 $this->upsertInvoice($tenantId, $this->mapInvoice($inv));
-                $this->log('in', $event ?: 'invoice.sync', $tenantId, (string) ($inv['id'] ?? ''), 'ok', 'Invoice upserted', $rawBody);
+                $this->log('in', $event ?: 'invoice.sync', $tenantId, (string) ($inv['id'] ?? $inv['invoice_id'] ?? ''), 'ok', 'Invoice upserted', $rawBody);
                 return [true, 'Invoice synced', 200];
             }
             if (in_array($event, ['invoice.paid', 'payment.reconciled', 'invoice.reconciled'], true)) {
-                $ref = (string) ($inv['id'] ?? $inv['erp_invoice_id'] ?? $inv['invoice_number'] ?? '');
+                $ref = (string) ($inv['id'] ?? $inv['invoice_id'] ?? $inv['erp_invoice_id'] ?? $inv['invoice_number'] ?? $inv['invoice_no'] ?? '');
                 if ($tenantId && $ref !== '') {
                     // Make sure the invoice exists locally, then reconcile.
                     $this->upsertInvoice($tenantId, $this->mapInvoice($inv));
@@ -269,8 +285,8 @@ class NuvisErpService
                 $this->log('in', $event, $tenantId, $ref, $ok ? 'ok' : 'error', $ok ? 'Reconciled' : 'Invoice not found', $rawBody);
                 return $ok ? [true, 'Reconciled', 200] : [false, 'Invoice not found', 404];
             }
-            if ($event === 'invoice.void') {
-                $ref = (string) ($inv['id'] ?? $inv['invoice_number'] ?? '');
+            if (in_array($event, ['invoice.void', 'invoice.deleted'], true)) {
+                $ref = (string) ($inv['id'] ?? $inv['invoice_id'] ?? $inv['invoice_number'] ?? $inv['invoice_no'] ?? '');
                 $found = $this->findInvoice($ref);
                 if ($found) {
                     $this->db->prepare("UPDATE tenant_invoices SET status = 'void', updated_at = CURRENT_TIMESTAMP WHERE id = ?")->execute([$found['id']]);
@@ -326,11 +342,8 @@ class NuvisErpService
         foreach ($tenants as $t) {
             $clientId = (string) ($t['nuvis_erp_client_id'] ?? '');
             if ($clientId === '') { continue; }
-            $url = $cfg['base_url'] . '/api/v1/invoices?client_id=' . rawurlencode($clientId);
-            $res = CloudHttp::request('GET', $url, [
-                'Authorization: Bearer ' . $cfg['api_key'],
-                'Accept: application/json',
-            ], null, ['timeout' => 30]);
+            $url = $cfg['base_url'] . '/api/v1/invoices.php?per_page=100&party_id=' . rawurlencode($clientId);
+            $res = $this->send('GET', $url, null);
 
             if (($res['status'] ?? 0) < 200 || ($res['status'] ?? 0) >= 300) {
                 $lastError = CloudHttp::reason($res);
@@ -371,25 +384,225 @@ class NuvisErpService
         }
     }
 
+    // --- Raising invoices in NuvisERPX --------------------------------------
+
+    /**
+     * Link a clinic to NuvisERPX as a customer (find-or-create by contact email) and remember
+     * the ERPX customer id on the tenant. Returns [clientId|null, error].
+     */
+    public function ensureCustomer(string $tenantId): array
+    {
+        $t = $this->tenantRow($tenantId);
+        if (!$t) { return [null, 'Clinic not found']; }
+        if (!empty($t['nuvis_erp_client_id'])) { return [(string) $t['nuvis_erp_client_id'], '']; }
+        $email = trim((string) ($t['billing_email'] ?: $t['email']));
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return [null, 'The clinic has no valid billing or contact email'];
+        }
+        [$ok, $data, $err] = $this->call('POST', '/api/v1/parties.php', [
+            'name' => $t['name'], 'email' => $email, 'phone' => (string) $t['phone'], 'address' => (string) $t['address'],
+        ]);
+        $id = (string) ($data['id'] ?? '');
+        if (!$ok || $id === '') {
+            $this->log('out', 'customer', $tenantId, null, 'error', $err ?: 'NuvisERPX returned no customer id');
+            return [null, $err ?: 'NuvisERPX returned no customer id'];
+        }
+        $this->db->prepare("UPDATE tenants SET nuvis_erp_client_id = ? WHERE id = ?")->execute([$id, $tenantId]);
+        $this->log('out', 'customer', $tenantId, $id, 'ok', !empty($data['created']) ? 'Customer created' : 'Existing customer linked');
+        return [$id, ''];
+    }
+
+    /**
+     * Raise one subscription invoice in NuvisERPX for the billing period starting $periodStart
+     * and mirror it locally. Safe to repeat: the period is the idempotency key, so a second
+     * call returns the first invoice instead of billing twice.
+     * Returns ['ok'=>bool,'message'=>string,'period_end'=>?string].
+     */
+    public function issueSubscriptionInvoice(string $tenantId, ?string $periodStart = null): array
+    {
+        $t = $this->tenantRow($tenantId);
+        if (!$t) { return ['ok' => false, 'message' => 'Clinic not found', 'period_end' => null]; }
+        $price = (float) $t['plan_price'];
+        if ($price <= 0) { return ['ok' => false, 'message' => 'No plan price is set, so there is nothing to invoice', 'period_end' => null]; }
+        [$clientId, $err] = $this->ensureCustomer($tenantId);
+        if ($clientId === null) { return ['ok' => false, 'message' => $err, 'period_end' => null]; }
+
+        $start = $this->d($periodStart ?? '') ?? date('Y-m-d');
+        $end = $this->periodEnd($start, (string) $t['billing_cycle']);
+        $ref = 'medix:' . $tenantId . ':' . $start;
+        $label = 'Medix ' . ucfirst((string) ($t['plan'] ?: 'standard')) . ' subscription (' . ucfirst((string) ($t['billing_cycle'] ?: 'monthly')) . ')';
+        $status = $this->config()['invoice_status'];
+
+        [$ok, $data, $err] = $this->call('POST', '/api/v1/invoices.php', [
+            'party_id'     => (int) $clientId,
+            'invoice_date' => date('Y-m-d'),
+            'due_date'     => date('Y-m-d', strtotime('+14 days')),
+            'subtotal'     => $price, 'tax_amount' => 0, 'discount' => 0, 'total' => $price,
+            'status'       => $status,
+            'external_ref' => $ref,
+            'notes'        => $label . ': ' . $start . ' to ' . $end,
+            'items'        => [[
+                'item_name' => $label, 'description' => $start . ' to ' . $end,
+                'qty' => 1, 'unit_price' => $price, 'tax_rate' => 0,
+            ]],
+        ]);
+        $invId = (string) ($data['invoice_id'] ?? '');
+        if (!$ok || $invId === '') {
+            $this->log('out', 'invoice.create', $tenantId, null, 'error', $err ?: 'NuvisERPX returned no invoice id');
+            return ['ok' => false, 'message' => $err ?: 'NuvisERPX returned no invoice id', 'period_end' => null];
+        }
+        $this->upsertInvoice($tenantId, [
+            'erp_invoice_id' => $invId,
+            'invoice_number' => (string) ($data['invoice_no'] ?? ''),
+            'amount'         => $price,
+            'currency'       => (string) ($t['currency'] ?: 'FJD'),
+            'status'         => $status === 'draft' ? 'draft' : 'issued',
+            'description'    => $label,
+            'period_start'   => $start, 'period_end' => $end,
+            'issue_date'     => date('Y-m-d'), 'due_date' => date('Y-m-d', strtotime('+14 days')),
+            'erp_reference'  => $ref,
+        ]);
+        $dup = !empty($data['duplicate']);
+        $no = (string) ($data['invoice_no'] ?? '');
+        $this->log('out', 'invoice.create', $tenantId, $invId, 'ok', ($dup ? 'Already raised: ' : 'Raised: ') . $no . ' (' . $status . ')');
+        return [
+            'ok' => true,
+            'message' => ($dup ? 'Invoice ' . $no . ' was already raised for this period.' : 'Invoice ' . $no . ' created in NuvisERPX as ' . ($status === 'draft' ? 'a draft for your review' : 'unpaid') . '.'),
+            'period_end' => $end,
+        ];
+    }
+
+    /**
+     * What to do when a clinic is registered: link it to NuvisERPX and raise its first invoice.
+     * Never throws; the message is for the developer's toast.
+     */
+    public function onClinicRegistered(string $tenantId): array
+    {
+        try {
+            if (!$this->config()['enabled'] || !$this->isConfigured()) {
+                return ['ok' => false, 'message' => 'NuvisERPX is not connected, so no customer or invoice was created.'];
+            }
+            $t = $this->tenantRow($tenantId);
+            if ($t && (float) $t['plan_price'] <= 0) {
+                [$id, $err] = $this->ensureCustomer($tenantId);
+                return $id !== null
+                    ? ['ok' => true, 'message' => 'Linked to NuvisERPX as a customer. No plan price is set, so no invoice was raised.']
+                    : ['ok' => false, 'message' => 'NuvisERPX: ' . $err];
+            }
+            // Pressing "Create invoice" again must not bill the next period early: renewals have their own job.
+            $s = $this->db->prepare("SELECT invoice_number, period_start, period_end FROM tenant_invoices WHERE tenant_id = ? AND erp_reference LIKE 'medix:%' ORDER BY period_start DESC LIMIT 1");
+            $s->execute([$tenantId]);
+            if ($last = $s->fetch(PDO::FETCH_ASSOC)) {
+                return ['ok' => true, 'message' => 'Invoice ' . $last['invoice_number'] . ' already covers ' . $last['period_start'] . ' to ' . $last['period_end']
+                    . '. The next one is raised on the renewal date' . (!empty($t['next_renewal_date']) ? ' (' . $t['next_renewal_date'] . ').' : '.')];
+            }
+            $r = $this->issueSubscriptionInvoice($tenantId, $t['next_renewal_date'] ?? null);
+            if ($r['ok'] && !empty($r['period_end']) && empty($t['next_renewal_date'])) {
+                // First invoice covers this period; the next one falls due the day after it ends.
+                $this->db->prepare("UPDATE tenants SET next_renewal_date = ? WHERE id = ?")
+                    ->execute([date('Y-m-d', strtotime($r['period_end'] . ' +1 day')), $tenantId]);
+            }
+            return ['ok' => $r['ok'], 'message' => ($r['ok'] ? '' : 'NuvisERPX: ') . $r['message']];
+        } catch (\Throwable $e) {
+            $this->log('out', 'invoice.create', $tenantId, null, 'error', $e->getMessage());
+            return ['ok' => false, 'message' => 'NuvisERPX: ' . $e->getMessage()];
+        }
+    }
+
+    /**
+     * Raise the invoice for every clinic whose renewal date has arrived, then move its date on.
+     * Meant for a daily job. Returns [raised, failed, messages[]].
+     */
+    public function invoiceDueRenewals(?string $today = null): array
+    {
+        $today = $today ?? date('Y-m-d');
+        $raised = 0; $failed = 0; $msgs = [];
+        if (!$this->config()['enabled'] || !$this->isConfigured()) {
+            return [0, 0, ['NuvisERPX is not connected']];
+        }
+        try {
+            $s = $this->db->prepare("SELECT id, name, next_renewal_date FROM tenants
+                WHERE next_renewal_date IS NOT NULL AND next_renewal_date <= ? AND plan_price > 0
+                  AND COALESCE(status, 'active') = 'active' AND COALESCE(subscription_status, 'active') <> 'cancelled'");
+            $s->execute([$today]);
+            $due = $s->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        } catch (\Throwable $e) {
+            return [0, 0, ['Could not read clinics: ' . $e->getMessage()]];
+        }
+        foreach ($due as $t) {
+            // Catch up one period per run so a long-dormant clinic is not billed in a burst.
+            $r = $this->issueSubscriptionInvoice($t['id'], $t['next_renewal_date']);
+            if ($r['ok']) {
+                $raised++;
+                $this->db->prepare("UPDATE tenants SET next_renewal_date = ? WHERE id = ?")
+                    ->execute([date('Y-m-d', strtotime($r['period_end'] . ' +1 day')), $t['id']]);
+            } else {
+                $failed++;
+            }
+            $msgs[] = $t['name'] . ': ' . $r['message'];
+        }
+        return [$raised, $failed, $msgs];
+    }
+
+    /** Last day covered by a period that starts on $start. */
+    private function periodEnd(string $start, string $cycle): string
+    {
+        $mod = ['quarterly' => '+3 months', 'yearly' => '+1 year', 'annual' => '+1 year', 'annually' => '+1 year'][strtolower($cycle)] ?? '+1 month';
+        return date('Y-m-d', strtotime($start . ' ' . $mod . ' -1 day'));
+    }
+
+    private function tenantRow(string $tenantId): ?array
+    {
+        $s = $this->db->prepare("SELECT id, name, code, plan, email, phone, address, billing_email, plan_price, billing_cycle, currency, next_renewal_date, nuvis_erp_client_id FROM tenants WHERE id = ? LIMIT 1");
+        $s->execute([$tenantId]);
+        $r = $s->fetch(PDO::FETCH_ASSOC);
+        return $r ?: null;
+    }
+
+    /** JSON call to NuvisERPX. Returns [ok, decoded body, error]. */
+    private function call(string $method, string $path, ?array $body): array
+    {
+        $res = $this->send($method, $this->config()['base_url'] . $path, $body);
+        $ok = ($res['status'] ?? 0) >= 200 && ($res['status'] ?? 0) < 300;
+        $data = CloudHttp::json($res);
+        return [$ok, $data, $ok ? '' : (($data['message'] ?? '') !== '' ? 'HTTP ' . $res['status'] . ': ' . $data['message'] : CloudHttp::reason($res))];
+    }
+
+    private function send(string $method, string $url, ?array $body): array
+    {
+        $headers = ['X-API-Key: ' . $this->config()['api_key'], 'Accept: application/json'];
+        $json = null;
+        if ($body !== null) {
+            $headers[] = 'Content-Type: application/json';
+            $json = json_encode($body, JSON_UNESCAPED_SLASHES);
+        }
+        if ($this->http !== null) {
+            return ($this->http)($method, $url, $headers, $json) + ['status' => 0, 'body' => '', 'error' => '', 'headers' => []];
+        }
+        return CloudHttp::request($method, $url, $headers, $json, ['timeout' => 30]);
+    }
+
     // --- Helpers ------------------------------------------------------------
 
-    /** Normalise an ERP invoice payload into our column names. */
+    /** Normalise an ERP invoice payload (NuvisERPX API / webhook, or the older flat shape) into our column names. */
     private function mapInvoice(array $inv): array
     {
+        $status = (string) ($inv['status'] ?? 'issued');
+        $status = ['unpaid' => 'issued', 'cancelled' => 'void', 'canceled' => 'void'][$status] ?? $status;
         return [
-            'erp_invoice_id' => $inv['id'] ?? $inv['erp_invoice_id'] ?? '',
-            'invoice_number' => $inv['number'] ?? $inv['invoice_number'] ?? '',
+            'erp_invoice_id' => $inv['id'] ?? $inv['invoice_id'] ?? $inv['erp_invoice_id'] ?? '',
+            'invoice_number' => $inv['number'] ?? $inv['invoice_number'] ?? $inv['invoice_no'] ?? '',
             'amount'         => $inv['total'] ?? $inv['amount'] ?? 0,
             'paid_amount'    => $inv['paid_amount'] ?? 0,
             'currency'       => $inv['currency'] ?? 'FJD',
-            'status'         => $inv['status'] ?? 'issued',
-            'description'    => $inv['description'] ?? $inv['memo'] ?? '',
+            'status'         => $status,
+            'description'    => $inv['description'] ?? $inv['memo'] ?? $inv['notes'] ?? '',
             'period_start'   => $inv['period_start'] ?? '',
             'period_end'     => $inv['period_end'] ?? '',
-            'issue_date'     => $inv['issue_date'] ?? $inv['date'] ?? '',
+            'issue_date'     => $inv['issue_date'] ?? $inv['invoice_date'] ?? $inv['date'] ?? '',
             'due_date'       => $inv['due_date'] ?? '',
             'pdf_url'        => $inv['pdf_url'] ?? $inv['url'] ?? '',
-            'erp_reference'  => $inv['reference'] ?? '',
+            'erp_reference'  => $inv['reference'] ?? $inv['external_ref'] ?? '',
         ];
     }
 
@@ -402,7 +615,13 @@ class NuvisErpService
             $s->execute([$tid]);
             if ($s->fetchColumn()) return $tid;
         }
-        $client = (string) ($inv['client_id'] ?? $inv['erp_client_id'] ?? '');
+        // Invoices we raised carry external_ref "medix:<tenant id>:<period start>".
+        if (preg_match('/^medix:(.+):\d{4}-\d{2}-\d{2}$/', (string) ($inv['external_ref'] ?? ''), $m)) {
+            $s = $this->db->prepare("SELECT id FROM tenants WHERE id = ? LIMIT 1");
+            $s->execute([$m[1]]);
+            if ($s->fetchColumn()) return $m[1];
+        }
+        $client = (string) ($inv['client_id'] ?? $inv['erp_client_id'] ?? $inv['party_id'] ?? '');
         if ($client !== '') {
             $s = $this->db->prepare("SELECT id FROM tenants WHERE nuvis_erp_client_id = ? LIMIT 1");
             $s->execute([$client]);

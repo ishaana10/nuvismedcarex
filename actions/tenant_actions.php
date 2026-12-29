@@ -128,7 +128,9 @@ if ($action === 'save_tenant') {
                     (string) ($_SESSION['user_name'] ?? 'a developer'), $owners, nxAppBaseUrl()
                 );
                 $msg = $res['verification']['message'] . ($res['owner_notified'] ? ' You were emailed a registration notice.' : ' The registration notice to you could not be sent.');
-                setToast('Clinic registered', $msg, ($res['verification']['sent'] && $res['owner_notified']) ? 'success' : 'info');
+                $erpRes = Container::getInstance()->get(\ClinicFlow\Services\NuvisErpService::class)->onClinicRegistered($id);
+                $msg .= ' ' . $erpRes['message'];
+                setToast('Clinic registered', $msg, ($res['verification']['sent'] && $res['owner_notified'] && $erpRes['ok']) ? 'success' : 'info');
             } catch (\Throwable $e) {
                 $logger->error('Clinic registration emails failed: ' . $e->getMessage());
             }
