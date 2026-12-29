@@ -159,7 +159,10 @@ if ($action === 'edit' && !empty($editApptId)) {
                 </div>
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">Time Slot <span class="text-red-500">*</span></label>
-                    <input type="text" name="time" value="<?= htmlspecialchars($editAppt['time'] ?? '09:30 AM') ?>" required placeholder="e.g. 09:30 AM" class="w-full bg-surface-container-low px-3 py-2 rounded-xl border border-outline-variant/40 focus:border-primary focus:bg-white focus:outline-none font-medium">
+                    <?php $__cur = \ClinicFlow\Services\AppointmentService::normalizeTime((string) ($editAppt['time'] ?? '')) ?? \ClinicFlow\Services\AppointmentService::nextFreeChoice(); $__choices = \ClinicFlow\Services\AppointmentService::timeChoices(); if (!in_array($__cur, $__choices, true)) { $__choices[] = $__cur; } ?>
+                    <select name="time" required class="w-full bg-surface-container-low px-3 py-2 rounded-xl border border-outline-variant/40 focus:border-primary focus:bg-white focus:outline-none font-medium">
+                        <?php foreach ($__choices as $__t): ?><option value="<?= $__t ?>"<?= $__t === $__cur ? ' selected' : '' ?>><?= $__t ?></option><?php endforeach; ?>
+                    </select>
                 </div>
             </div>
 
@@ -239,11 +242,13 @@ if ($action === 'edit' && !empty($editApptId)) {
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">Appointment Date <span class="text-red-500">*</span></label>
-                    <input type="date" name="appointment_date" value="<?= date('Y-m-d') ?>" required class="w-full bg-surface-container-low px-3 py-2 rounded-xl border border-outline-variant/40 focus:border-primary focus:bg-white focus:outline-none font-medium">
+                    <input type="date" name="appointment_date" value="<?= date('Y-m-d') ?>" min="<?= date('Y-m-d') ?>" required class="w-full bg-surface-container-low px-3 py-2 rounded-xl border border-outline-variant/40 focus:border-primary focus:bg-white focus:outline-none font-medium">
                 </div>
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">Time Slot <span class="text-red-500">*</span></label>
-                    <input type="text" name="time" value="09:30 AM" required placeholder="e.g. 09:30 AM" class="w-full bg-surface-container-low px-3 py-2 rounded-xl border border-outline-variant/40 focus:border-primary focus:bg-white focus:outline-none font-medium">
+                    <select name="time" required class="w-full bg-surface-container-low px-3 py-2 rounded-xl border border-outline-variant/40 focus:border-primary focus:bg-white focus:outline-none font-medium">
+                        <?php foreach (\ClinicFlow\Services\AppointmentService::timeChoices() as $__t): ?><option value="<?= $__t ?>"<?= $__t === \ClinicFlow\Services\AppointmentService::nextFreeChoice() ? ' selected' : '' ?>><?= $__t ?></option><?php endforeach; ?>
+                    </select>
                 </div>
             </div>
 

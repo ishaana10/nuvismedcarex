@@ -63,10 +63,10 @@ class EncounterService {
         // measurements into the patient's chart.
         $num = static fn($v, callable $cast) => ($v === null || $v === '') ? null : $cast($v);
         $text = static fn($v) => ($v === null || trim((string) $v) === '') ? null : trim((string) $v);
-        $weight = $num($vitalsData['weight'] ?? null, 'intval');
-        $height = $num($vitalsData['height'] ?? null, 'intval');
-        // BMI only from a real height and weight (pounds / inches).
-        $bmi = ($weight && $height) ? round(703 * $weight / ($height * $height), 1) : null;
+        $weight = $num(str_replace(',', '.', (string) ($vitalsData['weight'] ?? '')), 'floatval');
+        $height = $num(str_replace(',', '.', (string) ($vitalsData['height'] ?? '')), 'floatval');
+        // BMI only from a real height and weight, in the units this clinic charts in.
+        $bmi = VitalsUnits::bmi($weight, $height, VitalsUnits::current());
         $vInsert->execute([
             'id' => Uuid::uuidv7(),
             'tid' => $tenantId,
@@ -74,7 +74,7 @@ class EncounterService {
             'bp' => $text($vitalsData['blood_pressure'] ?? null),
             'hr' => $num($vitalsData['heart_rate'] ?? null, 'intval'),
             'hr_rhythm' => $text($vitalsData['heart_rhythm'] ?? null),
-            'temp' => $num($vitalsData['temperature'] ?? null, 'floatval'),
+            'temp' => $num(str_replace(',', '.', (string) ($vitalsData['temperature'] ?? '')), 'floatval'),
             'spo2' => $num($vitalsData['oxygen_sat'] ?? null, 'intval'),
             'rr' => $num($vitalsData['respiratory_rate'] ?? null, 'intval'),
             'sugar' => $text($vitalsData['sugar'] ?? null),
@@ -127,7 +127,7 @@ class EncounterService {
                 'title' => $title,
                 'summary' => $summary,
                 'doc' => $doctorName,
-                'vitals' => Encryption::encrypt(json_encode($vitalsData)),
+                'vitals' => Encryption::encrypt(json_encode(VitalsUnits::snapshot($vitalsData))),
                 'soaps' => $encryptedSoap,
                 'rxs' => json_encode($prescriptions)
             ]);
@@ -185,16 +185,18 @@ class EncounterService {
         $sStmt->execute([$patientId, $tenantId]);
         $soapRow = $sStmt->fetch(PDO::FETCH_ASSOC) ?: [];
 
+        // Only what was actually measured goes into the visit record: a missing
+        // reading stays empty instead of being filled with a "normal" value.
         $vitalsData = [
-            'blood_pressure' => $vitalsRow['blood_pressure'] ?? '120/80',
-            'heart_rate' => $vitalsRow['heart_rate'] ?? 72,
-            'heart_rhythm' => $vitalsRow['heart_rhythm'] ?? 'Regular',
-            'temperature' => $vitalsRow['temperature'] ?? 98.6,
-            'weight' => $vitalsRow['weight'] ?? 145,
-            'height' => $vitalsRow['height'] ?? 66,
-            'respiratory_rate' => $vitalsRow['respiratory_rate'] ?? 16,
-            'oxygen_sat' => $vitalsRow['oxygen_sat'] ?? 99,
-            'sugar' => $vitalsRow['sugar'] ?? '95 mg/dL'
+            'blood_pressure' => $vitalsRow['blood_pressure'] ?? null,
+            'heart_rate' => $vitalsRow['heart_rate'] ?? null,
+            'heart_rhythm' => $vitalsRow['heart_rhythm'] ?? null,
+            'temperature' => $vitalsRow['temperature'] ?? null,
+            'weight' => $vitalsRow['weight'] ?? null,
+            'height' => $vitalsRow['height'] ?? null,
+            'respiratory_rate' => $vitalsRow['respiratory_rate'] ?? null,
+            'oxygen_sat' => $vitalsRow['oxygen_sat'] ?? null,
+            'sugar' => $vitalsRow['sugar'] ?? null
         ];
 
         $subjective = !empty($soapRow['subjective']) ? Encryption::decrypt($soapRow['subjective']) : '';

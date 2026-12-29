@@ -51,6 +51,28 @@ $pvStmt = $pdo->prepare("
 $pvStmt->execute([$patientId, $currentTenantId]);
 $pastVisits = $pvStmt->fetchAll();
 
+// Visit records keep the readings and the SOAP note encrypted. Open them here
+// so the record window and the vitals history show what was saved.
+$readJson = static function ($raw): array {
+    if ($raw === null || $raw === '') {
+        return [];
+    }
+    $plain = \ClinicFlow\Utils\Encryption::decrypt((string) $raw);
+    $data = json_decode((string) $plain, true);
+    if (!is_array($data)) {
+        $data = json_decode((string) $raw, true);
+    }
+    return is_array($data) ? $data : [];
+};
+foreach ($pastVisits as &$__pv) {
+    $__v = $readJson($__pv['vitals'] ?? null);
+    $__pv['vitals_view'] = \ClinicFlow\Services\VitalsUnits::describe($__v);
+    $__pv['soap_notes'] = json_encode($readJson($__pv['soap_notes'] ?? null));
+    unset($__pv['vitals']);
+}
+unset($__pv);
+$__cur = function_exists('nxCurrencySymbol') ? nxCurrencySymbol() : '$';
+
 $totalPastVisitsCount = count($pastVisits);
 $paginationPV = getPaginationParams(5, [5, 10, 25], $pdo);
 $paginatedPastVisits = array_slice($pastVisits, $paginationPV['offset'], $paginationPV['limit']);
@@ -322,6 +344,48 @@ $clinicSettings = $settings;
         </div>
 
         <!-- Past Encounters -->
+        <?php
+        $__hist = array_values(array_filter(array_slice($pastVisits, 0, 8), fn($r) => !empty($r['vitals_view'])));
+        if ($__hist): ?>
+        <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-5 shadow-xs" id="vitals-history">
+            <h2 class="text-base font-bold text-on-surface mb-1 flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">monitor_heart</span>
+                <span>Vitals history</span>
+            </h2>
+            <p class="text-[11px] text-outline mb-3">Readings saved with each finished visit, newest first.</p>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs">
+                    <thead>
+                        <tr class="text-left text-outline border-b border-outline-variant/30">
+                            <th class="py-2 pr-3 font-semibold">Date</th>
+                            <th class="py-2 pr-3 font-semibold">BP</th>
+                            <th class="py-2 pr-3 font-semibold">Pulse</th>
+                            <th class="py-2 pr-3 font-semibold">Temp</th>
+                            <th class="py-2 pr-3 font-semibold">SpO2</th>
+                            <th class="py-2 pr-3 font-semibold">Weight</th>
+                            <th class="py-2 font-semibold">BMI</th>
+                        </tr>
+                    </thead>
+                    <tbody class="font-mono">
+                        <?php foreach ($__hist as $__h):
+                            $m = [];
+                            foreach ($__h['vitals_view'] as [$__l, $__t]) { $m[$__l] = $__t; } ?>
+                            <tr class="border-b border-outline-variant/15">
+                                <td class="py-2 pr-3 font-sans"><?= htmlspecialchars($__h['visit_date']) ?></td>
+                                <td class="py-2 pr-3"><?= htmlspecialchars(isset($m['BP']) ? str_replace(' mmHg', '', $m['BP']) : '–') ?></td>
+                                <td class="py-2 pr-3"><?= htmlspecialchars(isset($m['Pulse']) ? str_replace(' bpm', '', $m['Pulse']) : '–') ?></td>
+                                <td class="py-2 pr-3"><?= htmlspecialchars($m['Temp'] ?? '–') ?></td>
+                                <td class="py-2 pr-3"><?= htmlspecialchars($m['SpO2'] ?? '–') ?></td>
+                                <td class="py-2 pr-3"><?= htmlspecialchars($m['Weight'] ?? '–') ?></td>
+                                <td class="py-2"><?= htmlspecialchars($m['BMI'] ?? '–') ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <?php endif; ?>
+
         <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-5 shadow-xs">
             <h2 class="text-base font-bold text-on-surface mb-4 flex items-center gap-2">
                 <span class="material-symbols-outlined text-primary">history_edu</span>
@@ -349,7 +413,7 @@ $clinicSettings = $settings;
                                         };
                                         ?>
                                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold <?= $invBadgeStyle ?>">
-                                            Invoiced (<?= htmlspecialchars($pv['invoice_status']) ?> - $<?= number_format((float)($pv['invoice_amount'] ?? 0), 2) ?>)
+                                            Invoiced (<?= htmlspecialchars($pv['invoice_status']) ?> - <?= htmlspecialchars($__cur) ?><?= number_format((float)($pv['invoice_amount'] ?? 0), 2) ?>)
                                         </span>
                                     <?php endif; ?>
                                 </div>
@@ -520,22 +584,14 @@ function openPastVisitModal(pv) {
     document.getElementById('pv_modal_date').innerText = pv.visit_date || 'N/A';
     document.getElementById('pv_modal_doctor').innerText = pv.doctor_name || 'N/A';
 
-    // Parse Vitals
+    // Readings arrive already worded with their units
     let vitalsHtml = '';
-    let vitals = null;
-    try {
-        if (pv.vitals) {
-            vitals = typeof pv.vitals === 'string' ? JSON.parse(pv.vitals) : pv.vitals;
-        }
-    } catch(e) {}
-
-    if (vitals && Object.keys(vitals).length > 0) {
-        if (vitals.blood_pressure) vitalsHtml += `<div><span class="text-[10px] text-slate-400 block font-sans font-semibold">BP</span><span>${nxEsc(vitals.blood_pressure)}</span></div>`;
-        if (vitals.heart_rate) vitalsHtml += `<div><span class="text-[10px] text-slate-400 block font-sans font-semibold">HR</span><span>${nxEsc(vitals.heart_rate)} bpm</span></div>`;
-        if (vitals.temperature) vitalsHtml += `<div><span class="text-[10px] text-slate-400 block font-sans font-semibold">Temp</span><span>${nxEsc(vitals.temperature)} °F</span></div>`;
-        if (vitals.oxygen_sat) vitalsHtml += `<div><span class="text-[10px] text-slate-400 block font-sans font-semibold">SpO2</span><span>${nxEsc(vitals.oxygen_sat)}%</span></div>`;
-    } else {
-        vitalsHtml = '<p class="col-span-4 text-slate-400 font-sans italic text-xs">No vitals saved for this visit record.</p>';
+    const view = Array.isArray(pv.vitals_view) ? pv.vitals_view : [];
+    view.forEach(([label, text]) => {
+        vitalsHtml += `<div><span class="text-[10px] text-slate-400 block font-sans font-semibold">${nxEsc(label)}</span><span>${nxEsc(text)}</span></div>`;
+    });
+    if (!vitalsHtml) {
+        vitalsHtml = '<p class="col-span-4 text-slate-400 font-sans italic text-xs">No vitals were recorded for this visit.</p>';
     }
     document.getElementById('pv_vitals_content').innerHTML = vitalsHtml;
 
@@ -549,7 +605,7 @@ function openPastVisitModal(pv) {
 
     document.getElementById('pv_soap_subjective').innerText = (soap && soap.subjective) ? soap.subjective : (pv.summary || 'N/A');
     document.getElementById('pv_soap_objective').innerText = (soap && soap.objective) ? soap.objective : 'N/A';
-    document.getElementById('pv_soap_assessment').innerText = (soap && soap.assessment_code) ? soap.assessment_code : (pv.title || 'Clinical Encounter');
+    document.getElementById('pv_soap_assessment').innerText = (soap && (soap.icd_code || soap.assessment_code)) ? (soap.icd_code || soap.assessment_code) : (pv.title || 'Clinical Encounter');
     document.getElementById('pv_soap_plan').innerText = (soap && soap.plan) ? soap.plan : (pv.summary || 'N/A');
 
     // Parse Prescriptions

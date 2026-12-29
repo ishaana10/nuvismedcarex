@@ -195,12 +195,12 @@ if (!function_exists('renderPaginationControls')) {
         <div class="flex items-center gap-1">
             <!-- Previous Button -->
             <?php if ($currentPage > 1): ?>
-                <a href="<?= $urlBuilder($currentPage - 1, $limit) ?>" class="px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 hover:bg-surface-container-high font-semibold transition flex items-center gap-0.5" title="Previous Page">
+                <a href="<?= $urlBuilder($currentPage - 1, $limit) ?>" class="nx-page px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 hover:bg-surface-container-high font-semibold transition flex items-center gap-0.5" title="Previous Page">
                     <span class="material-symbols-outlined text-sm">chevron_left</span>
                     <span>Prev</span>
                 </a>
             <?php else: ?>
-                <span class="px-2.5 py-1.5 rounded-lg bg-surface-container-low/50 text-outline border border-outline-variant/20 cursor-not-allowed font-semibold flex items-center gap-0.5">
+                <span class="nx-page px-2.5 py-1.5 rounded-lg bg-surface-container-low/50 text-outline border border-outline-variant/20 cursor-not-allowed font-semibold flex items-center gap-0.5">
                     <span class="material-symbols-outlined text-sm">chevron_left</span>
                     <span>Prev</span>
                 </span>
@@ -212,7 +212,7 @@ if (!function_exists('renderPaginationControls')) {
             $endPage = min($totalPages, $currentPage + 2);
 
             if ($startPage > 1) {
-                echo '<a href="' . $urlBuilder(1, $limit) . '" class="px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 hover:bg-surface-container-high font-semibold transition">1</a>';
+                echo '<a href="' . $urlBuilder(1, $limit) . '" class="nx-page px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 hover:bg-surface-container-high font-semibold transition">1</a>';
                 if ($startPage > 2) {
                     echo '<span class="px-1 text-outline">...</span>';
                 }
@@ -220,9 +220,9 @@ if (!function_exists('renderPaginationControls')) {
 
             for ($i = $startPage; $i <= $endPage; $i++) {
                 if ($i === $currentPage) {
-                    echo '<span class="px-3 py-1.5 rounded-lg bg-primary text-white font-bold shadow-xs">' . $i . '</span>';
+                    echo '<span class="nx-page px-3 py-1.5 rounded-lg bg-primary text-white font-bold shadow-xs">' . $i . '</span>';
                 } else {
-                    echo '<a href="' . $urlBuilder($i, $limit) . '" class="px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 hover:bg-surface-container-high font-semibold transition">' . $i . '</a>';
+                    echo '<a href="' . $urlBuilder($i, $limit) . '" class="nx-page px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 hover:bg-surface-container-high font-semibold transition">' . $i . '</a>';
                 }
             }
 
@@ -230,18 +230,18 @@ if (!function_exists('renderPaginationControls')) {
                 if ($endPage < $totalPages - 1) {
                     echo '<span class="px-1 text-outline">...</span>';
                 }
-                echo '<a href="' . $urlBuilder($totalPages, $limit) . '" class="px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 hover:bg-surface-container-high font-semibold transition">' . $totalPages . '</a>';
+                echo '<a href="' . $urlBuilder($totalPages, $limit) . '" class="nx-page px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 hover:bg-surface-container-high font-semibold transition">' . $totalPages . '</a>';
             }
             ?>
 
             <!-- Next Button -->
             <?php if ($currentPage < $totalPages): ?>
-                <a href="<?= $urlBuilder($currentPage + 1, $limit) ?>" class="px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 hover:bg-surface-container-high font-semibold transition flex items-center gap-0.5" title="Next Page">
+                <a href="<?= $urlBuilder($currentPage + 1, $limit) ?>" class="nx-page px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 hover:bg-surface-container-high font-semibold transition flex items-center gap-0.5" title="Next Page">
                     <span>Next</span>
                     <span class="material-symbols-outlined text-sm">chevron_right</span>
                 </a>
             <?php else: ?>
-                <span class="px-2.5 py-1.5 rounded-lg bg-surface-container-low/50 text-outline border border-outline-variant/20 cursor-not-allowed font-semibold flex items-center gap-0.5">
+                <span class="nx-page px-2.5 py-1.5 rounded-lg bg-surface-container-low/50 text-outline border border-outline-variant/20 cursor-not-allowed font-semibold flex items-center gap-0.5">
                     <span>Next</span>
                     <span class="material-symbols-outlined text-sm">chevron_right</span>
                 </span>

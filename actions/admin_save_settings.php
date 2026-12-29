@@ -45,6 +45,9 @@ foreach ($textKeys as $k) {
 if (isset($settings['clinic_name']) && $settings['clinic_name'] === '') {
     unset($settings['clinic_name']); // a clinic always keeps a name
 }
+if (array_key_exists('vitals_units', $_POST)) {
+    $settings['vitals_units'] = \ClinicFlow\Services\VitalsUnits::normalize((string) $_POST['vitals_units']);
+}
 if (array_key_exists('default_pagination_limit', $_POST)) {
     $settings['default_pagination_limit'] = (int) $_POST['default_pagination_limit'];
 }

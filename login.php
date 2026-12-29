@@ -72,7 +72,7 @@ $expired = isset($_GET['expired']);
                     <div>
                         <div class="flex items-center justify-between">
                             <label class="form-label" for="login-password">Password</label>
-                            <a href="forgot_password.php" class="text-xs font-medium text-blue-700 hover:underline mb-1">Forgot password?</a>
+                            <a href="forgot_password.php" class="nx-tap text-xs font-medium text-blue-700 hover:underline">Forgot password?</a>
                         </div>
                         <div class="relative">
                             <input id="login-password" type="password" name="password" required autocomplete="current-password"
@@ -87,8 +87,8 @@ $expired = isset($_GET['expired']);
                         <p class="hidden mt-1.5 text-xs text-red-600" data-error-for="login-password">Enter your password.</p>
                     </div>
 
-                    <label class="flex items-center gap-2 text-[13px] text-slate-600 select-none">
-                        <input type="checkbox" id="remember-email" class="rounded border-slate-300 text-blue-700 focus:ring-blue-500/30">
+                    <label class="nx-tap flex items-center gap-3 text-[13px] text-slate-600 select-none">
+                        <input type="checkbox" id="remember-email" class="nx-check rounded border-slate-300 text-blue-700 focus:ring-blue-500/30">
                         Remember my email on this device
                     </label>
 

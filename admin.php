@@ -313,6 +313,15 @@ $sv = fn(string $k, string $fallback = '') => htmlspecialchars((string) ($settin
                         <input id="f-clinic-email" type="email" name="clinic_email" maxlength="120" value="<?= htmlspecialchars($cp['email']) ?>" class="form-input" <?= $cdis ?>>
                     </div>
                     <div class="md:col-span-2">
+                        <label class="form-label" for="f-vitals-units">Units for vital signs</label>
+                        <select id="f-vitals-units" name="vitals_units" class="form-input" <?= $cdis ?>>
+                            <?php $vu = \ClinicFlow\Services\VitalsUnits::current(); ?>
+                            <option value="metric"<?= $vu === 'metric' ? ' selected' : '' ?>>Metric: °C, kg, cm, mmol/L</option>
+                            <option value="imperial"<?= $vu === 'imperial' ? ' selected' : '' ?>>US: °F, lb, in, mg/dL</option>
+                        </select>
+                        <p class="text-xs text-slate-500 mt-1">Used on the consultation screen and for BMI. Readings already in a chart are not converted.</p>
+                    </div>
+                    <div class="md:col-span-2">
                         <label class="form-label" for="f-clinic-website">Website</label>
                         <input id="f-clinic-website" type="text" name="clinic_website" maxlength="120" value="<?= $sv('clinic_website') ?>" placeholder="e.g. clinic.com.fj" class="form-input" <?= $cdis ?>>
                     </div>
@@ -418,7 +427,7 @@ $sv = fn(string $k, string $fallback = '') => htmlspecialchars((string) ($settin
                 <input type="checkbox" name="sse_notifications_enabled" value="1" class="mt-0.5 rounded border-slate-300 text-blue-700 focus:ring-blue-500/30" <?= ($settings['sse_notifications_enabled'] ?? '1') === '1' ? 'checked' : '' ?> <?= $cdis ?>>
                 <span class="text-[13px] text-slate-700">
                     Show staff a notification when a patient is registered or an appointment is booked
-                    <span class="block text-xs text-slate-500 mt-0.5">Turn this off if the clinic's connection makes the live updates unreliable.</span>
+                    <span class="block text-xs text-slate-500 mt-0.5">Each open page keeps one connection to the server. Turn this off if the clinic's connection is unreliable or the hosting plan allows few simultaneous visitors.</span>
                 </span>
             </label>
         </section>
