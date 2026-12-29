@@ -222,7 +222,7 @@ class NuvisErpService
             if ($set('pay_mpaisa_number') !== '') {
                 $pay .= '<p style="margin:4px 0"><strong>M-PAiSA</strong><br>' . $h($set('pay_mpaisa_number')) . ($set('pay_mpaisa_name') !== '' ? ' &middot; ' . $h($set('pay_mpaisa_name')) : '') . '</p>';
             }
-            $html = '<div style="font-family:system-ui,Arial,sans-serif;max-width:520px;margin:auto;color:#0f172a"><p style="margin:0 0 12px"><strong style="color:#164487;font-size:18px">Medix</strong> <span style="color:#64748b;font-size:12px">by Nuvis Technologies</span></p>'
+            $html = '<div style="font-family:system-ui,Arial,sans-serif;width:100%;max-width:560px;margin:0;color:#0f172a"><p style="margin:0 0 12px"><strong style="color:#164487;font-size:18px">Medix</strong> <span style="color:#64748b;font-size:12px">by Nuvis Technologies</span></p>'
                 . '<h2 style="font-size:18px;margin:8px 0">A new invoice for ' . $h($i['tenant_name']) . '</h2>'
                 . '<table style="border:1px solid #e2e8f0;border-radius:8px;border-collapse:collapse;width:100%;font-size:14px">' . $tr . '</table>'
                 . ($pay !== '' ? '<p style="margin:16px 0 0">Pay by:</p>' . $pay . '<p style="color:#64748b;font-size:12px">Use the invoice number as your payment reference.</p>' : '<p>Contact Nuvis Technologies to arrange payment.</p>')
