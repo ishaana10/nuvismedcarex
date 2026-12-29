@@ -89,7 +89,7 @@ $email = sanitizeInput($_GET['email'] ?? '');
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
                     <div>
                         <label class="form-label" for="fp-email">Email</label>
-                        <input id="fp-email" type="email" name="email" value="<?= htmlspecialchars($email) ?>" required autofocus autocomplete="username" class="form-input !py-3 !text-sm" placeholder="name@clinic.com">
+                        <input id="fp-email" type="email" name="email" value="<?= htmlspecialchars($email) ?>" required autofocus autocomplete="username" class="form-input !py-3 !text-sm" placeholder="name@medix.com.fj">
                     </div>
                     <button type="submit" class="btn-primary w-full !py-3 !text-sm">Email me a code</button>
                 </form>

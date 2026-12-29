@@ -65,7 +65,7 @@ $expired = isset($_GET['expired']);
                     <div>
                         <label class="form-label" for="login-email">Email</label>
                         <input id="login-email" type="email" name="email" required autocomplete="username" inputmode="email" autofocus
-                               class="form-input !py-3 !text-sm" placeholder="name@clinic.com">
+                               class="form-input !py-3 !text-sm" placeholder="name@medix.com.fj">
                         <p class="hidden mt-1.5 text-xs text-red-600" data-error-for="login-email">Enter a valid email address.</p>
                     </div>
 
