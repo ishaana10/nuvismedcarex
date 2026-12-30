@@ -918,3 +918,11 @@ input[type="checkbox"], input[type="radio"] { border-radius: 6px; }
   .nx-stack tfoot tr { padding: .75rem 1rem; }
   .nx-stack tfoot td { padding: .35rem 0 !important; text-align: left !important; }
 }
+/* A <fieldset> used as a layout column: no border or padding of its own, and it
+   may shrink (fieldsets default to min-width: min-content, which overflows phones).
+   Disabled (a signed visit) it reads as plain, locked text. */
+.nx-record-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.nx-record-fieldset > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.nx-record-fieldset:disabled textarea,
+.nx-record-fieldset:disabled input { color: rgb(var(--c-slate-700)); cursor: not-allowed; }
+.nx-record-fieldset:disabled textarea { background: rgb(var(--c-slate-50)); }

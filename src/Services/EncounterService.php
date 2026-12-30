@@ -47,6 +47,8 @@ class EncounterService {
         ?string $tenantId = null
     ): array {
         $tenantId = $tenantId ?? TenantContext::getTenantId();
+        // A signed visit is part of the legal record: refuse before anything is written.
+        $this->assertVisitOpen($patientId, $visitId, $tenantId);
         $visitId = $visitId ?: Uuid::uuidv7();
         $doctorName = $_SESSION['user_name'] ?? $_SESSION['user']['name'] ?? 'Attending Physician';
 
@@ -114,11 +116,16 @@ class EncounterService {
             $planText = $soapData['plan'] ?? '';
             $summary = !empty($planText) ? (substr($planText, 0, 120) . (strlen($planText) > 120 ? '...' : '')) : "Clinical encounter completed.";
 
+            // Sign-off: who finalised the visit and when. Older databases that have
+            // not had the sign-off columns added yet still finalise, unsigned.
+            $signed = $this->signoffColumnsExist();
             $pvInsert = $this->db->prepare(
-                "INSERT INTO past_visits (id, tenant_id, patient_id, visit_id, visit_date, title, summary, doctor_name, vitals, soap_notes, prescriptions) " .
-                "VALUES (:id, :tid, :pid, :vid, :vdate, :title, :summary, :doc, :vitals, :soaps, :rxs)"
+                "INSERT INTO past_visits (id, tenant_id, patient_id, visit_id, visit_date, title, summary, doctor_name, vitals, soap_notes, prescriptions"
+                . ($signed ? ", signed_by_id, signed_by_name, signed_at" : "") . ") " .
+                "VALUES (:id, :tid, :pid, :vid, :vdate, :title, :summary, :doc, :vitals, :soaps, :rxs"
+                . ($signed ? ", :sid, :sname, :sat" : "") . ")"
             );
-            $pvInsert->execute([
+            $params = [
                 'id' => $pastVisitId,
                 'tid' => $tenantId,
                 'pid' => $patientId,
@@ -130,7 +137,13 @@ class EncounterService {
                 'vitals' => Encryption::encrypt(json_encode(VitalsUnits::snapshot($vitalsData))),
                 'soaps' => $encryptedSoap,
                 'rxs' => json_encode($prescriptions)
-            ]);
+            ];
+            if ($signed) {
+                $params['sid'] = $_SESSION['user_id'] ?? null;
+                $params['sname'] = $doctorName;
+                $params['sat'] = date('Y-m-d H:i:s');
+            }
+            $pvInsert->execute($params);
 
             // Remove patient from queue
             $qStmt = $this->db->prepare("DELETE FROM queue WHERE patient_id = ? AND tenant_id = ?");
@@ -157,6 +170,107 @@ class EncounterService {
             'vitals' => $vitalsData,
             'soap' => $soapData
         ];
+    }
+
+    // ---- sign-off, locking and addenda -----------------------------------
+
+    private function signoffColumnsExist(): bool {
+        static $known = [];
+        $key = spl_object_id($this->db);
+        if (!isset($known[$key])) {
+            try {
+                $this->db->query("SELECT signed_by_id, signed_by_name, signed_at FROM past_visits WHERE tenant_id = '' LIMIT 1");
+                $known[$key] = true;
+            } catch (\Throwable $e) {
+                return false;
+            }
+        }
+        return $known[$key];
+    }
+
+    /** Has this visit been finalised (and so signed)? */
+    public function isVisitSigned(string $patientId, ?string $visitId, ?string $tenantId = null): bool {
+        if ($visitId === null || $visitId === '') {
+            return false;
+        }
+        $tenantId = $tenantId ?? TenantContext::getTenantId();
+        $st = $this->db->prepare("SELECT 1 FROM past_visits WHERE tenant_id = :tid AND patient_id = :pid AND visit_id = :vid LIMIT 1");
+        $st->execute(['tid' => $tenantId, 'pid' => $patientId, 'vid' => $visitId]);
+        return (bool) $st->fetchColumn();
+    }
+
+    /** @throws VisitLockedException when the visit has already been signed */
+    public function assertVisitOpen(string $patientId, ?string $visitId, ?string $tenantId = null): void {
+        if ($this->isVisitSigned($patientId, $visitId, $tenantId)) {
+            $this->audit->log('SIGNED_VISIT_EDIT_REFUSED', "Refused a change to signed visit $visitId", null, null, null, $tenantId, $patientId);
+            throw new VisitLockedException();
+        }
+    }
+
+    /**
+     * Add a dated, attributed note to a signed visit. The original record is
+     * never touched, and addenda are never edited or removed.
+     *
+     * @return string the new addendum id
+     */
+    public function addAddendum(string $patientId, string $pastVisitId, string $text, ?string $tenantId = null): string {
+        $tenantId = $tenantId ?? TenantContext::getTenantId();
+        $text = trim($text);
+        if ($text === '') {
+            throw new \InvalidArgumentException('Write the addendum before saving it.');
+        }
+        if (mb_strlen($text) > 5000) {
+            throw new \InvalidArgumentException('An addendum can be up to 5,000 characters.');
+        }
+        $st = $this->db->prepare("SELECT id FROM past_visits WHERE id = :id AND patient_id = :pid AND tenant_id = :tid");
+        $st->execute(['id' => $pastVisitId, 'pid' => $patientId, 'tid' => $tenantId]);
+        if (!$st->fetchColumn()) {
+            throw new \InvalidArgumentException('That visit is not in this clinic. Only a finalised visit can have an addendum.');
+        }
+        $id = Uuid::uuidv7();
+        $ins = $this->db->prepare(
+            "INSERT INTO visit_addenda (id, tenant_id, patient_id, past_visit_id, body, author_id, author_name, created_at) " .
+            "VALUES (:id, :tid, :pid, :pv, :body, :aid, :aname, :at)"
+        );
+        $ins->execute([
+            'id' => $id, 'tid' => $tenantId, 'pid' => $patientId, 'pv' => $pastVisitId,
+            'body' => Encryption::encrypt($text),
+            'aid' => $_SESSION['user_id'] ?? null,
+            'aname' => $_SESSION['user_name'] ?? $_SESSION['user']['name'] ?? 'Attending Physician',
+            'at' => date('Y-m-d H:i:s'),
+        ]);
+        $this->audit->log('ADD_VISIT_ADDENDUM', "Addendum added to visit $pastVisitId", null, null, null, $tenantId, $patientId);
+        return $id;
+    }
+
+    /** @return array<int, array{id:string, body:string, author_id:?string, author_name:string, created_at:string}> oldest first */
+    public function getAddenda(string $pastVisitId, ?string $tenantId = null): array {
+        $tenantId = $tenantId ?? TenantContext::getTenantId();
+        try {
+            $st = $this->db->prepare("SELECT * FROM visit_addenda WHERE past_visit_id = :pv AND tenant_id = :tid ORDER BY created_at ASC, id ASC");
+            $st->execute(['pv' => $pastVisitId, 'tid' => $tenantId]);
+        } catch (\Throwable $e) {
+            return []; // addenda table not created yet
+        }
+        $rows = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        foreach ($rows as &$r) {
+            $r['body'] = Encryption::decrypt((string) $r['body']);
+        }
+        return $rows;
+    }
+
+    /**
+     * Encounters still open (in the queue) after more than $hours hours: visits
+     * nobody has finalised and signed.
+     *
+     * @return array<int, array>
+     */
+    public function unsignedVisits(?string $tenantId = null, ?int $now = null, int $hours = 24): array {
+        $tenantId = $tenantId ?? TenantContext::getTenantId();
+        $cutoff = date('Y-m-d H:i:s', ($now ?? time()) - $hours * 3600);
+        $st = $this->db->prepare("SELECT * FROM queue WHERE tenant_id = :tid AND created_at < :cutoff ORDER BY created_at ASC");
+        $st->execute(['tid' => $tenantId, 'cutoff' => $cutoff]);
+        return $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
     public function saveEncounterData(string $patientId, array $vitalsData, array $soapData, ?string $visitId = null, ?string $tenantId = null): array {

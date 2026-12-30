@@ -69,6 +69,27 @@ if (in_array($action, ['delete_rx', 'copy_rx'], true) && !verifyCsrfToken($_GET[
     exit;
 }
 
+// A signed (finalised) visit is read-only. The page hides the controls, but the
+// server is what enforces it: nothing here may add to, change or remove a
+// signed visit's note, vitals or prescriptions. Corrections go in an addendum.
+if (in_array($action, ['save', 'finish', 'add_rx', 'edit_rx', 'delete_rx', 'copy_rx'], true)) {
+    $nxTargetVisits = [$visitId];
+    if (in_array($action, ['edit_rx', 'delete_rx'], true)) {
+        // The line itself may belong to an older, signed visit than the one on screen
+        $rxRef = (string) ($_REQUEST['rx_id'] ?? '');
+        $own = $pdo->prepare("SELECT visit_id FROM prescriptions WHERE id = ? AND patient_id = ? AND tenant_id = ?");
+        $own->execute([$rxRef, $patientId, $nxTid]);
+        $nxTargetVisits[] = (string) ($own->fetchColumn() ?: '');
+    }
+    foreach ($nxTargetVisits as $nxVid) {
+        if ($encounterService->isVisitSigned($patientId, $nxVid, $nxTid)) {
+            setToast('Visit is signed', (new \ClinicFlow\Services\VisitLockedException())->getMessage(), 'error');
+            header("Location: ../patient_detail.php?id=" . urlencode($patientId));
+            exit;
+        }
+    }
+}
+
 if ($action === 'delete_rx') {
     $rxId = $_GET['rx_id'] ?? '';
     if ($rxId !== '') {
@@ -252,7 +273,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 || array_key_exists('blood_pressure', $_POST)
                 || array_key_exists('subjective', $_POST);
             if ($postedClinicalFields) {
-                $encounterService->saveEncounterData($patientId, $vitalsData, $soapData);
+                $encounterService->saveEncounterData($patientId, $vitalsData, $soapData, $visitId);
             }
 
             if ($action === 'finish') {
@@ -313,6 +334,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 header("Location: ../clinical_visit.php?patient_id=$patientId&visit_id=$visitId");
                 exit;
             }
+        } catch (\ClinicFlow\Services\VisitLockedException $e) {
+            setToast('Visit is signed', $e->getMessage(), 'error');
+            header("Location: ../patient_detail.php?id=" . urlencode($patientId));
+            exit;
         } catch (\Throwable $e) {
             $logger->error("Error saving encounter: " . $e->getMessage());
             setToast("Error", "Could not save encounter data.", "error");
