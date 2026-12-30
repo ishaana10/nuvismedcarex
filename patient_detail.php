@@ -343,6 +343,8 @@ $clinicSettings = $settings;
             <?php endif; ?>
         </div>
 
+        <?php include __DIR__ . '/includes/patient_letters_card.php'; ?>
+
         <!-- Past Encounters -->
         <?php
         $__hist = array_values(array_filter(array_slice($pastVisits, 0, 8), fn($r) => !empty($r['vitals_view'])));

@@ -32,6 +32,8 @@ if (!function_exists('nxAccess')) {
         'access'           => ['users', 'view'],
         'receipts'         => ['settings', 'view'],
         'developer'        => ['developer', 'view'],
+        'contacts'         => ['patients', 'view'],
+        'referral-sources' => ['patients', 'view'],
     ]);
 
     /**
@@ -59,6 +61,14 @@ if (!function_exists('nxAccess')) {
         'print_medical_certificate.php'   => ['encounters', 'view'],
         'print_lab_order.php'             => ['encounters', 'view'],
         'actions/send_email.php'          => ['encounters', 'view'],
+        // Letters, contacts and referral sources
+        'actions/letter_save.php'         => ['encounters', 'edit'],
+        'actions/letter_email.php'        => ['encounters', 'edit'],
+        'print_letter.php'                => ['encounters', 'view'],
+        'actions/contact_save.php'        => ['patients', 'edit'],
+        'actions/referral_report_export.php' => ['patients', 'view'],
+        'actions/referral_source_save.php' => ['settings', 'edit'],
+        'actions/letter_template_save.php' => ['settings', 'edit'],
         // Billing
         'actions/billing_pay.php'         => ['billing', 'edit'],
         'actions/create_invoice.php'      => ['billing', 'edit'],

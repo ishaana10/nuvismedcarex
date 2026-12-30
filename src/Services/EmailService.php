@@ -557,6 +557,20 @@ class EmailService {
         return $this->sendDocumentEmail($recipientEmail, $subject, $body, 'invoice', $invoice['id'] ?? null);
     }
 
+    /**
+     * A letter written from a patient's chart. $letterHtml is the letter already
+     * turned into safe HTML (LetterTemplates::toHtml), so it is not escaped again here.
+     */
+    public function sendLetterEmail(string $recipientEmail, string $subject, string $letterHtml, string $letterId): bool {
+        $clinic = $this->clinicName();
+        $body = "
+        <div style='font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; padding: 20px; color: #1e293b; line-height: 1.5;'>
+            <h2 style='color: #1e3a8a; margin: 0 0 16px 0;'>" . htmlspecialchars($clinic) . "</h2>
+            " . $letterHtml . "
+        </div>";
+        return $this->sendDocumentEmail($recipientEmail, $subject, $body, 'letter', $letterId);
+    }
+
     public function sendReceiptEmail(string $recipientEmail, array $invoice, float $paymentAmount, string $paymentMethod): bool {
         $clinic = $this->clinicName();
         $subject = $clinic . ' - Payment receipt #' . ($invoice['invoice_number'] ?? 'INV');

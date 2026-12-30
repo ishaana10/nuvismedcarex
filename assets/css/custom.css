@@ -908,3 +908,9 @@ input[type="checkbox"], input[type="radio"] { border-radius: 6px; }
 .nx-pay>div{border:1px solid rgba(100,116,139,.28);border-radius:14px;padding:14px 16px;font-size:13px;display:flex;flex-direction:column;gap:3px}
 .nx-pay dt{color:#64748b;font-size:11px}
 .nx-pay dd{margin:0 0 4px;font-weight:700;font-family:ui-monospace,monospace}
+
+/* Search row on the Contacts page: search box grows, type and button keep their size */
+.nx-filter-row { display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) {
+  .nx-filter-row { grid-template-columns: minmax(0, 1fr) 12rem auto; }
+}
