@@ -667,3 +667,23 @@ CREATE TABLE IF NOT EXISTS monitoring_incidents (
     resolved_at DATETIME NULL
 );
 CREATE INDEX idx_mon_key ON monitoring_incidents(incident_key, status);
+
+-- Data import batches: who imported what, when, and the rows that were skipped (added 2026-12-31)
+CREATE TABLE IF NOT EXISTS import_batches (
+    id VARCHAR(50) PRIMARY KEY,
+    tenant_id VARCHAR(50) NOT NULL,
+    kind VARCHAR(30) NOT NULL DEFAULT 'patients',
+    filename VARCHAR(255) NULL,
+    user_id VARCHAR(50) NULL,
+    user_name VARCHAR(100) NULL,
+    mode VARCHAR(10) NOT NULL DEFAULT 'skip',
+    total_rows INT NOT NULL DEFAULT 0,
+    created_count INT NOT NULL DEFAULT 0,
+    updated_count INT NOT NULL DEFAULT 0,
+    skipped_count INT NOT NULL DEFAULT 0,
+    skipped_rows MEDIUMTEXT NULL,
+    headers TEXT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);
+CREATE INDEX idx_import_batches_tenant ON import_batches(tenant_id, created_at);

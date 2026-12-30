@@ -17,6 +17,7 @@ $adminTabs = [
     'insurance' => ['Insurance',       'health_and_safety', 'insurance_providers.php', ['settings', 'view']],
     'consent'   => ['Consent forms',   'assignment',      'consent_forms.php',       ['settings', 'view']],
     'documents' => ['Documents',       'prescriptions',   'document_settings.php',   ['settings', 'view']],
+    'data'      => ['Import & export', 'swap_vert',   'data.php',                ['users', 'full']],
     'audit'     => ['Audit log',       'history',         'admin.php?tab=audit',     ['users', 'view']],
 ];
 ?>
