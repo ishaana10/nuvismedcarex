@@ -35,7 +35,7 @@ class PlanServiceTest extends TestCase {
     public function testStaffCapCountsActiveStaffOfThatClinicOnly(): void {
         $this->plans->save(['code' => 'starter', 'name' => 'Starter', 'price_monthly' => '10', 'price_yearly' => '100',
             'max_users' => 2, 'storage_limit_mb' => 500, 'modules' => [], 'highlights' => '', 'active' => 1, 'is_public' => 1]);
-        $ins = $this->pdo->prepare("INSERT INTO doctors (id, tenant_id, name, email, password_hash, role, is_active) VALUES (?,?,?,?,?,?,?)");
+        $ins = $this->pdo->prepare("INSERT INTO doctors (id, tenant_id, name, specialty, email, password_hash, role, is_active) VALUES (?,?,?,'GP',?,?,?,?)");
         $ins->execute(['d1', 'c1', 'A', 'a@x.test', 'x', 'Doctor', 1]);
         $ins->execute(['d2', 'c1', 'B', 'b@x.test', 'x', 'Doctor', 0]);
         $ins->execute(['d3', 'other', 'C', 'c@x.test', 'x', 'Doctor', 1]);
