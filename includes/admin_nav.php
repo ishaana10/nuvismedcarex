@@ -18,6 +18,7 @@ $adminTabs = [
     'consent'   => ['Consent forms',   'assignment',      'consent_forms.php',       ['settings', 'view']],
     'templates' => ['Note templates',  'edit_note',       'note_templates.php',      ['settings', 'view']],
     'documents' => ['Documents',       'prescriptions',   'document_settings.php',   ['settings', 'view']],
+    'data'      => ['Import & export', 'swap_vert',   'data.php',                ['users', 'full']],
     'audit'     => ['Audit log',       'history',         'admin.php?tab=audit',     ['users', 'view']],
 ];
 ?>

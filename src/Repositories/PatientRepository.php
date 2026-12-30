@@ -88,7 +88,7 @@ class PatientRepository extends BaseRepository {
     public function update(string $id, array $data): bool {
         $fields = [];
         $params = [];
-        $allowed = ['mrn', 'first_name', 'last_name', 'dob', 'age', 'gender', 'phone', 'email', 'address', 'emergency_contact_name', 'emergency_contact_relationship', 'emergency_contact_phone', 'insurance_provider', 'insurance_policy_number', 'insurance_group_number', 'blood_group', 'known_allergies', 'chronic_conditions', 'initials'];
+        $allowed = ['mrn', 'first_name', 'last_name', 'dob', 'age', 'gender', 'phone', 'email', 'address', 'emergency_contact_name', 'emergency_contact_relationship', 'emergency_contact_phone', 'insurance_provider', 'insurance_policy_number', 'insurance_group_number', 'blood_group', 'known_allergies', 'chronic_conditions', 'clinical_notes', 'initials'];
         foreach ($allowed as $field) {
             if (array_key_exists($field, $data)) {
                 $fields[] = "{$field} = ?";

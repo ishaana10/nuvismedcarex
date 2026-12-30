@@ -32,6 +32,7 @@ if (!function_exists('nxAccess')) {
         'admin'            => ['users', 'view'],
         'access'           => ['users', 'view'],
         'receipts'         => ['settings', 'view'],
+        'data'             => ['users', 'full'],   // import and export: clinic administrators only
         'developer'        => ['developer', 'view'],
     ]);
 
@@ -114,6 +115,10 @@ if (!function_exists('nxAccess')) {
         'actions/plan_actions.php'        => ['developer', 'full'],
         'actions/payment_review.php'      => ['developer', 'full'],
         'actions/payment_claim.php'       => ['settings', 'edit'],
+        // Data import and export: clinic administrators only
+        'actions/data_import.php'         => ['users', 'full'],
+        'actions/data_import_skipped.php' => ['users', 'full'],
+        'actions/data_export.php'         => ['users', 'full'],
     ]);
 
     define('NX_LEVELS', ['view' => AccessControl::VIEW, 'edit' => AccessControl::EDIT, 'full' => AccessControl::FULL]);

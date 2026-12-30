@@ -217,6 +217,33 @@ class FileUploadService
         }
     }
 
+    public const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'txt', 'csv', 'zip'];
+    public const MAX_SINGLE_SIZE = 25 * 1024 * 1024; // 25MB
+
+    /**
+     * Apply the upload rules (real upload, allowed type, size limit) without storing the file.
+     * Used where a file is only read, such as a patient CSV import.
+     *
+     * @param list<string>|null $onlyExtensions narrow the allowed types further
+     * @return string the lower-case extension
+     * @throws RuntimeException when the file is not acceptable
+     */
+    public function validateUpload(array $fileArray, ?array $onlyExtensions = null): string
+    {
+        if (!isset($fileArray['error']) || $fileArray['error'] !== UPLOAD_ERR_OK) {
+            throw new RuntimeException("File upload error code: " . ($fileArray['error'] ?? 'UNKNOWN'));
+        }
+        $extension = strtolower(pathinfo(basename((string) ($fileArray['name'] ?? '')), PATHINFO_EXTENSION));
+        $allowed = array_values(array_intersect(self::ALLOWED_EXTENSIONS, $onlyExtensions ?? self::ALLOWED_EXTENSIONS));
+        if ($extension === '' || !in_array($extension, $allowed, true)) {
+            throw new RuntimeException("Unsupported file type extension: .$extension");
+        }
+        if ((int) ($fileArray['size'] ?? 0) > self::MAX_SINGLE_SIZE) {
+            throw new RuntimeException("File size exceeds 25MB single file upload limit.");
+        }
+        return $extension;
+    }
+
     /**
      * Upload file to local server
      */
