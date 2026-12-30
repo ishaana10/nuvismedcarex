@@ -1,7 +1,7 @@
 <?php
 /**
  * Administration sub-navigation shared by admin.php, access.php and receipt_settings.php.
- * $adminSection: users | access | clinic | receipts | email | inventory | insurance | consent | audit
+ * $adminSection: users | access | clinic | receipts | email | inventory | insurance | consent | templates | audit
  */
 $adminSection = $adminSection ?? 'users';
 $adminTabs = [
@@ -16,6 +16,7 @@ $adminTabs = [
     'inventory' => ['Inventory setup', 'inventory_2',     'admin.php?tab=inventory', ['settings', 'view']],
     'insurance' => ['Insurance',       'health_and_safety', 'insurance_providers.php', ['settings', 'view']],
     'consent'   => ['Consent forms',   'assignment',      'consent_forms.php',       ['settings', 'view']],
+    'templates' => ['Note templates',  'edit_note',       'note_templates.php',      ['settings', 'view']],
     'documents' => ['Documents',       'prescriptions',   'document_settings.php',   ['settings', 'view']],
     'audit'     => ['Audit log',       'history',         'admin.php?tab=audit',     ['users', 'view']],
 ];

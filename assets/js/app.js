@@ -798,5 +798,39 @@ function nxCanChart() { var c = (window.NX_CONTEXT || {}).can || {}; return (c.c
   }
   NX.stackTables = stackTables;
 
+  /* Clinical note templates: "Use template" on a visit. Boxes that are empty are filled at once;
+   * a box that already holds different text is only replaced after the doctor agrees. */
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-note-template-apply]');
+    if (!btn) return;
+    var sel = document.getElementById('note_template_picker');
+    var opt = sel && sel.options[sel.selectedIndex];
+    if (!opt || !opt.value) { NX.toast('Choose a template', 'Pick one from the list first.', 'error'); return; }
+    var boxes = [['subjective', 'soap_subjective', 'Subjective'], ['objective', 'soap_objective', 'Objective'], ['plan', 'soap_plan', 'Plan']];
+    var empty = [], clash = [];
+    boxes.forEach(function (b) {
+      var field = document.getElementById(b[1]);
+      var text = opt.getAttribute('data-' + b[0]) || '';
+      if (!field || !text) return;
+      if (field.value.trim() === '') empty.push([field, text]);
+      else if (field.value.trim() !== text.trim()) clash.push([field, text, b[2]]);
+    });
+    function put(list) {
+      list.forEach(function (x) { x[0].value = x[1]; x[0].dispatchEvent(new Event('input', { bubbles: true })); });
+    }
+    put(empty);
+    var hint = document.getElementById('note_template_hint');
+    var hints = opt.getAttribute('data-hints') || '';
+    if (hint) { hint.textContent = hints ? 'Template hint: ' + hints : ''; hint.classList.toggle('hidden', !hints); }
+    if (!clash.length) {
+      if (empty.length) NX.toast('Template used', opt.textContent.trim() + ' filled the empty boxes.');
+      return;
+    }
+    var names = clash.map(function (x) { return x[2]; }).join(', ');
+    NX.confirm('You have already typed in: ' + names + '. Replace it with the template text?').then(function (yes) {
+      if (yes) put(clash);
+    });
+  });
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
