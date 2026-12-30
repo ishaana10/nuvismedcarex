@@ -908,3 +908,13 @@ input[type="checkbox"], input[type="radio"] { border-radius: 6px; }
 .nx-pay>div{border:1px solid rgba(100,116,139,.28);border-radius:14px;padding:14px 16px;font-size:13px;display:flex;flex-direction:column;gap:3px}
 .nx-pay dt{color:#64748b;font-size:11px}
 .nx-pay dd{margin:0 0 4px;font-weight:700;font-family:ui-monospace,monospace}
+
+/* Reports page: report picker scrolls sideways inside itself, never the page */
+.nx-report-tabs { display: flex; gap: .375rem; overflow-x: auto; padding-bottom: .25rem; -webkit-overflow-scrolling: touch; }
+.nx-report-tab { flex: 0 0 auto; padding: .4rem .8rem; border-radius: 9999px; border: 1px solid rgb(var(--c-slate-200)); background: #fff; color: rgb(var(--c-slate-600)); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.nx-report-tab.is-on { background: rgb(var(--c-slate-900)); border-color: rgb(var(--c-slate-900)); color: #fff; }
+@media (max-width: 767px) {
+  .nx-stack tfoot, .nx-stack tfoot tr, .nx-stack tfoot td { display: block; width: 100%; }
+  .nx-stack tfoot tr { padding: .75rem 1rem; }
+  .nx-stack tfoot td { padding: .35rem 0 !important; text-align: left !important; }
+}
