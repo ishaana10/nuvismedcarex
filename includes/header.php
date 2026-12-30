@@ -268,7 +268,7 @@ $nxCsrf = htmlspecialchars(getCsrfToken());
         <div class="px-6 pt-5 pb-4 flex items-start justify-between">
             <div>
                 <h3 id="nx-cp-title" class="font-semibold text-base text-slate-900">Change password</h3>
-                <p class="text-xs text-slate-500 mt-0.5">At least 8 characters, with one capital letter and one number.</p>
+                <p class="text-xs text-slate-500 mt-0.5">At least 10 characters, with a capital letter, a small letter and a number.</p>
             </div>
             <button type="button" data-on-click="closeChangePasswordModal()" class="nx-icon-btn -mr-2 -mt-1" aria-label="Close"><span class="material-symbols-outlined">close</span></button>
         </div>
@@ -282,7 +282,7 @@ $nxCsrf = htmlspecialchars(getCsrfToken());
             </div>
             <div>
                 <label class="form-label" for="nx-cp-new">New password</label>
-                <input id="nx-cp-new" type="password" name="new_password" required minlength="8" autocomplete="new-password" pattern="(?=.*[A-Z])(?=.*\d).{8,}" title="At least 8 characters, one capital letter and one number" class="form-input">
+                <input id="nx-cp-new" type="password" name="new_password" required minlength="10" autocomplete="new-password" pattern="(?=.*[A-Z])(?=.*[a-z])(?=.*\d).{10,}" title="At least 10 characters with a capital letter, a small letter and a number" class="form-input">
                 <ul class="mt-2 grid grid-cols-3 gap-1.5 text-[11px] text-slate-500" data-nx-pw-rules>
                     <li data-rule="len" class="flex items-center gap-1"><span class="nx-dot bg-slate-300"></span>8+ characters</li>
                     <li data-rule="upper" class="flex items-center gap-1"><span class="nx-dot bg-slate-300"></span>Capital letter</li>
@@ -291,7 +291,7 @@ $nxCsrf = htmlspecialchars(getCsrfToken());
             </div>
             <div>
                 <label class="form-label" for="nx-cp-confirm">Confirm new password</label>
-                <input id="nx-cp-confirm" type="password" name="confirm_password" required minlength="8" autocomplete="new-password" class="form-input">
+                <input id="nx-cp-confirm" type="password" name="confirm_password" required minlength="10" autocomplete="new-password" class="form-input">
                 <p class="hidden mt-1 text-xs text-red-600" data-nx-pw-mismatch>Passwords don't match yet.</p>
             </div>
             <div class="flex items-center justify-end gap-2 pt-2">
