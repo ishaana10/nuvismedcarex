@@ -44,7 +44,7 @@ try { $signupOpen = count((new \ClinicFlow\Services\PlanService(getDB()))->all(t
                     <img src="assets/images/caduceus_logo.png" alt="" aria-hidden="true" width="401" height="459" class="h-20 sm:h-24 w-auto object-contain shrink-0 ml-2">
                 </div>
                 <h1 class="text-[28px] leading-tight font-semibold tracking-tight text-slate-900">Sign in to your clinic</h1>
-                <p class="mt-2 text-sm text-slate-500">Use the email address your administrator registered for you.</p>
+                <p class="mt-2 text-sm text-slate-500">Sign in with your work email. New clinic? <a class="font-medium text-blue-700 hover:underline" href="register_clinic.php">Register it here</a>.</p>
 
                 <?php if ($toast): ?>
                     <div class="mt-6 flex gap-3 rounded-xl border px-4 py-3 text-[13px] <?= $toast['type'] === 'error' ? 'border-red-200 bg-red-50 text-red-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800' ?>" role="<?= $toast['type'] === 'error' ? 'alert' : 'status' ?>">

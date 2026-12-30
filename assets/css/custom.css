@@ -908,3 +908,14 @@ input[type="checkbox"], input[type="radio"] { border-radius: 6px; }
 .nx-pay>div{border:1px solid rgba(100,116,139,.28);border-radius:14px;padding:14px 16px;font-size:13px;display:flex;flex-direction:column;gap:3px}
 .nx-pay dt{color:#64748b;font-size:11px}
 .nx-pay dd{margin:0 0 4px;font-weight:700;font-family:ui-monospace,monospace}
+
+/* Subscription banner for clinic administrators */
+.nx-subnotice { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: 1rem; padding: .65rem .9rem; border-radius: 12px; font-size: 13px; font-weight: 600; }
+.nx-subnotice a { margin-left: auto; padding: .35rem .8rem; min-height: 32px; display: inline-flex; align-items: center; border-radius: 8px; background: #164487; color: #fff; text-decoration: none; }
+.nx-subnotice.is-due { background: #fff7e0; color: #6b4600; border: 1px solid #f1d58a; }
+.nx-subnotice.is-late { background: #fde8e6; color: #8a1f14; border: 1px solid #f3b4ad; }
+html.dark .nx-subnotice.is-due { background: #3a2f10; color: #f6dc9b; border-color: #6b5517; }
+html.dark .nx-subnotice.is-late { background: #3d1613; color: #f7c2bc; border-color: #7a2b24; }
+.nx-copy { display: inline-flex; align-items: center; gap: .25rem; margin-left: .4rem; padding: .15rem .5rem; min-height: 28px; border-radius: 8px; border: 1px solid rgba(100,116,139,.35); font-size: 11px; font-weight: 700; background: transparent; color: inherit; cursor: pointer; }
+.nx-copy:hover { background: rgba(100,116,139,.12); }
+@media (pointer: coarse) { .nx-copy { min-height: 44px; padding-inline: .8rem; } }

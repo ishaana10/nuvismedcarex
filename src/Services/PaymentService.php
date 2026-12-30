@@ -88,6 +88,8 @@ class PaymentService
             ->execute([$id, $tenantId, $invoice['id'], $method, $reference, $amount, $date, mb_substr(trim((string) ($in['note'] ?? '')), 0, 255), mb_substr($by, 0, 120)]);
 
         $this->tellOwners($tenantId, $invoice, $amount, $method, $reference, $date);
+        $this->mailClinic($tenantId, 'We received your payment report for ' . $invoice['invoice_number'],
+            '<p>Thank you. We received your report of <strong>' . htmlspecialchars($invoice['currency'] . ' $' . number_format($amount, 2)) . '</strong> by ' . htmlspecialchars(self::METHODS[$method]) . ' (reference <strong>' . htmlspecialchars($reference) . '</strong>) for invoice ' . htmlspecialchars((string) $invoice['invoice_number']) . '.</p><p>We check it against our account and email you a receipt once it is confirmed.</p>', 'payment_claim_ack');
         return ['ok' => true, 'message' => 'Thank you. We will check it against our account and email you a receipt once it is confirmed.'];
     }
 

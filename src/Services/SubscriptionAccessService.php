@@ -92,6 +92,33 @@ class SubscriptionAccessService
         return $u->rowCount() > 0;
     }
 
+    /**
+     * What a clinic administrator should be told in the app: the most urgent unpaid invoice that is
+     * overdue or due within a week. Null when nothing needs attention.
+     * @return array{level:string,text:string}|null  level is "due" or "late"
+     */
+    public function noticeFor(string $tenantId, ?string $today = null): ?array
+    {
+        $today = $today ?? date('Y-m-d');
+        $in = implode(',', array_fill(0, count(self::OPEN), '?'));
+        $s = $this->db->prepare("SELECT * FROM tenant_invoices WHERE tenant_id = ? AND status IN ($in) AND due_date IS NOT NULL AND due_date <= ? ORDER BY due_date ASC LIMIT 1");
+        $s->execute(array_merge([$tenantId], self::OPEN, [date('Y-m-d', strtotime($today . ' +7 days'))]));
+        $i = $s->fetch(PDO::FETCH_ASSOC);
+        if (!$i) {
+            return null;
+        }
+        $days = (int) floor((strtotime($i['due_date']) - strtotime($today)) / 86400);
+        $owing = $i['currency'] . ' $' . number_format((float) $i['amount'] - (float) $i['paid_amount'], 2);
+        $no = $i['invoice_number'] ?: 'your invoice';
+        if ($days < 0) {
+            $left = self::GRACE_DAYS + $days;
+            $tail = $left > 0 ? " Access is suspended in {$left} day" . ($left === 1 ? '' : 's') . ' if it stays unpaid.' : ' Access is suspended until it is paid.';
+            return ['level' => 'late', 'text' => "Invoice {$no} ({$owing}) was due on " . date('d M', strtotime($i['due_date'])) . '.' . $tail];
+        }
+        $when = $days === 0 ? 'today' : ($days === 1 ? 'tomorrow' : "in {$days} days");
+        return ['level' => 'due', 'text' => "Invoice {$no} ({$owing}) is due {$when}."];
+    }
+
     private function mark(string $invoiceId, string $col): void
     {
         $this->db->prepare("UPDATE tenant_invoices SET {$col} = ? WHERE id = ?")->execute([date('Y-m-d H:i:s'), $invoiceId]);
