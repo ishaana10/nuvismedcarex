@@ -246,7 +246,9 @@ function nxCanChart() { var c = (window.NX_CONTEXT || {}).can || {}; return (c.c
       menu.hidden = !open;
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
       if (open && onOpen) onOpen();
+      if (open) { var first = menu.querySelector('a[href], button:not([disabled])'); if (first) try { first.focus({ preventScroll: true }); } catch (e) {} }
     }
+    menu.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { e.stopPropagation(); set(false); try { btn.focus(); } catch (x) {} } });
     btn.addEventListener('click', function (e) { e.stopPropagation(); closeMenus(menu); set(menu.hidden); });
     document.addEventListener('click', function (e) { if (!menu.hidden && !menu.contains(e.target)) set(false); });
     menu.addEventListener('click', function (e) { if (e.target.closest('a, button.nx-menu-item')) set(false); });
@@ -436,7 +438,7 @@ function nxCanChart() { var c = (window.NX_CONTEXT || {}).can || {}; return (c.c
     palette = el('div', { class: 'nx-palette-backdrop', hidden: '', role: 'presentation' });
     var box = el('div', { class: 'nx-palette', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Search' });
     var wrap = el('div', { class: 'relative' }, [icon('search', 'absolute left-4 top-1/2 -translate-y-1/2 text-slate-400')]);
-    paletteInput = el('input', { type: 'text', placeholder: 'Search patients by name, MRN or phone — or jump to a page', autocomplete: 'off', spellcheck: 'false', 'aria-controls': 'nx-palette-list', role: 'combobox', 'aria-expanded': 'true' });
+    paletteInput = el('input', { type: 'text', placeholder: 'Search patients by name, MRN or phone — or jump to a page', autocomplete: 'off', spellcheck: 'false', 'aria-controls': 'nx-palette-list', role: 'combobox', 'aria-expanded': 'true', 'aria-label': 'Search patients and pages' });
     wrap.appendChild(paletteInput);
     paletteList = el('div', { id: 'nx-palette-list', class: 'nx-palette-list', role: 'listbox' });
     var foot = el('div', { class: 'nx-palette-foot' }, [
@@ -719,7 +721,83 @@ function nxCanChart() { var c = (window.NX_CONTEXT || {}).can || {}; return (c.c
   }, true);
 
   /* -------------------------------------------------------------- Boot */
+  /* ------------------------------------------------ Accessibility fix-ups
+   * Server-rendered markup is tidied here once, so every page benefits without editing each template:
+   * icon names are not read aloud, labels are tied to their field, dialogs get dialog semantics and
+   * keep keyboard focus inside while open. Re-run (cheaply) whenever the page adds nodes. */
+  var a11yId = 0;
+  function a11yUid(p) { a11yId += 1; return p + a11yId; }
+  function a11yIcons(root) {
+    $all('.material-symbols-outlined:not([aria-hidden])', root).forEach(function (i) { i.setAttribute('aria-hidden', 'true'); });
+  }
+  function a11yLabels(root) {
+    $all('label:not([for])', root).forEach(function (l) {
+      if (l.querySelector('input, select, textarea')) return;
+      var p = l.parentElement; if (!p) return;
+      var c = null, kids = p.querySelectorAll('input:not([type=hidden]), select, textarea');
+      for (var k = 0; k < kids.length; k++) { if (!kids[k].closest('label') && !(kids[k].id && document.querySelector('label[for="' + kids[k].id + '"]'))) { c = kids[k]; break; } }
+      if (!c) return;
+      if (!c.id) c.id = a11yUid('nx-f');
+      l.setAttribute('for', c.id);
+    });
+  }
+  function a11yDialogs(root) {
+    $all('[data-nx-modal], div[id*="odal"]', root).forEach(function (m) {
+      if (!isOverlay(m) || m.getAttribute('role')) return;
+      m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+      if (!m.getAttribute('aria-label') && !m.getAttribute('aria-labelledby')) {
+        var h = m.querySelector('h1, h2, h3');
+        if (h) { if (!h.id) h.id = a11yUid('nx-h'); m.setAttribute('aria-labelledby', h.id); }
+      }
+    });
+  }
+  function a11yFocusables(box) {
+    return $all('a[href], button:not([disabled]), input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', box)
+      .filter(function (n) { return n.offsetParent !== null || n === document.activeElement; });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab') return;
+    var open = visibleModals(); if (!open.length) return;
+    var box = open[open.length - 1], f = a11yFocusables(box);
+    if (!f.length) return;
+    if (!box.contains(document.activeElement)) { e.preventDefault(); f[0].focus(); return; }
+    var first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  // Dialogs that other scripts open by removing "hidden": move focus in, and hand it back on close
+  function a11yWatchDialogs() {
+    if (!window.MutationObserver) return;
+    var seen = new WeakMap();
+    new MutationObserver(function (list) {
+      list.forEach(function (r) {
+        var m = r.target;
+        if (!isOverlay(m)) return;
+        var open = !m.classList.contains('hidden');
+        if (open && !seen.get(m)) {
+          seen.set(m, document.activeElement || true);
+          if (!m.dataset.nxReturnFocus) setTimeout(function () {
+            if (m.contains(document.activeElement)) return;
+            var f = m.querySelector('[autofocus], input:not([type=hidden]):not([disabled]), select, textarea, button');
+            if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
+          }, 30);
+        } else if (!open && seen.get(m)) {
+          var back = seen.get(m); seen.delete(m);
+          if (!m.dataset.nxReturnFocus && back && back.focus) try { back.focus({ preventScroll: true }); } catch (e) {}
+        }
+      });
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  }
+  var a11yTimer = null;
+  function a11yPass() { a11yIcons(); a11yLabels(); a11yDialogs(); }
+  function a11yWatchDom() {
+    if (!window.MutationObserver) return;
+    new MutationObserver(function () { clearTimeout(a11yTimer); a11yTimer = setTimeout(a11yPass, 150); })
+      .observe(document.body, { childList: true, subtree: true });
+  }
+
   function boot() {
+    a11yPass(); a11yWatchDialogs(); a11yWatchDom();
     $all('img').forEach(function (img) { if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) img.classList.add('nx-img-failed'); });
     if (ctx.toast && ctx.toast.title) NX.toast(ctx.toast.title, ctx.toast.message, ctx.toast.type === 'error' ? 'error' : (ctx.toast.type || 'success'));
 
