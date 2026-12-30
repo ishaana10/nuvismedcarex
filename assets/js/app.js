@@ -798,6 +798,9 @@ function nxCanChart() { var c = (window.NX_CONTEXT || {}).can || {}; return (c.c
 
   function boot() {
     a11yPass(); a11yWatchDialogs(); a11yWatchDom();
+    // Long tab bars: bring the current tab into view
+    var curTab = $('nav.overflow-x-auto [aria-current]');
+    if (curTab && curTab.scrollIntoView) try { curTab.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {}
     $all('img').forEach(function (img) { if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) img.classList.add('nx-img-failed'); });
     if (ctx.toast && ctx.toast.title) NX.toast(ctx.toast.title, ctx.toast.message, ctx.toast.type === 'error' ? 'error' : (ctx.toast.type || 'success'));
 

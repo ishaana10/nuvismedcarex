@@ -935,7 +935,7 @@ include __DIR__ . '/includes/header.php';
                         </div>
 
                         <div class="border border-outline-variant/30 rounded-xl overflow-hidden bg-white">
-                            <table class="w-full text-left" id="finalizeItemsTable">
+                            <table class="w-full text-left" id="finalizeItemsTable" data-nx-stack="on">
                                 <thead class="bg-surface-container-high text-[10px] font-bold uppercase text-outline">
                                     <tr>
                                         <th class="py-1.5 px-2">Item / Service Name</th>

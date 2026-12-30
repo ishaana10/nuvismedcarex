@@ -931,3 +931,39 @@ html textarea:focus-visible { outline: 2px solid rgb(var(--nx-ring)); outline-of
 .nx-rail a:focus-visible,
 .nx-rail button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .nx-palette:focus-within { box-shadow: 0 0 0 2px rgb(var(--nx-ring)); }
+
+/* ------------------------------------------------------------ Small screens
+   Dialogs never outgrow the screen: the card scrolls inside, and a tall card that scrolls the whole
+   overlay keeps its title reachable. Toasts and sticky save bars clear the bottom tab bar. */
+.fixed.inset-0.items-center.justify-center:not(#modal-document-viewer):not(.nx-palette-backdrop) > div,
+.nx-overlay.items-center:not(#modal-document-viewer) > div {
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.fixed.inset-0.overflow-y-auto.items-center { align-items: flex-start; }
+.fixed.inset-0.overflow-y-auto.items-center > div { margin-block: auto; max-height: none; overflow-y: visible; }
+@media (max-width: 767px) {
+  .nx-toasts { bottom: calc(4.5rem + env(safe-area-inset-bottom)); left: 1rem; right: 1rem; width: auto; }
+  main .sticky.bottom-3 { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+  #dev-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #dev-tabs > button { flex-shrink: 0; white-space: nowrap; }
+}
+@media (max-width: 639px) {
+  main .p-6, main .p-5 { padding: 1rem; }
+}
+@media (max-width: 420px) {
+  .fixed.inset-0 .grid-cols-2, .fixed.inset-0 .grid-cols-3, .nx-overlay .grid-cols-2, .nx-overlay .grid-cols-3 { grid-template-columns: 1fr; }
+}
+@media (max-width: 1535px) {
+  main .lg\:grid-cols-9 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+nav.overflow-x-auto { scrollbar-width: none; }
+nav.overflow-x-auto::-webkit-scrollbar { display: none; }
+@media (pointer: coarse) {
+  nav.overflow-x-auto a { min-height: 44px; display: inline-flex; align-items: center; }
+  main a.h-8, main a.h-9, main label > span.h-9 { min-height: 44px; }
+  .rg-cycle label { min-height: 44px; }
+}
+.nx-header, .nx-bottomnav { padding-left: max(.75rem, env(safe-area-inset-left)); padding-right: max(.75rem, env(safe-area-inset-right)); }
