@@ -12,6 +12,7 @@ $adminTabs = [
     'appearance' => ['Appearance',     'palette',         'appearance_settings.php', ['settings', 'view']],
     'locations' => ['Locations',       'pin_drop',        'admin.php?tab=locations', ['settings', 'view']],
     'subscription' => ['Subscription', 'credit_card',     'admin.php?tab=subscription', ['settings', 'view']],
+    'apptypes'  => ['Appointment types', 'event', 'appointment_types.php',  ['settings', 'view']],
     'receipts'  => ['Receipts',        'receipt',         'receipt_settings.php',    ['settings', 'view']],
     'email'     => ['Email',           'mail',            'admin.php?tab=email',     ['settings', 'view']],
     'inventory' => ['Inventory setup', 'inventory_2',     'admin.php?tab=inventory', ['settings', 'view']],

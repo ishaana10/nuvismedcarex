@@ -55,6 +55,9 @@ if (!function_exists('nxAccess')) {
         'actions/patient_lookup.php'      => ['patients', 'view'],
         'actions/queue_update.php'        => ['appointments', 'edit'],
         'actions/appointment_arrive.php'  => ['appointments', 'edit'],
+        'actions/appointment_call.php'    => ['appointments', 'edit'],
+        'actions/doctor_block_save.php'   => ['appointments', 'edit'],
+        'actions/appointment_type_save.php' => ['settings', 'edit'],
         // Clinical
         'actions/encounter_save.php'      => ['encounters', 'edit', ['delete_rx' => 'full', 'create_invoice' => 'edit']],
         'actions/medical_certificate_save.php' => ['encounters', 'edit'],

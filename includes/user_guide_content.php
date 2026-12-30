@@ -113,6 +113,7 @@ HTML,
   <li><strong>Book appointment</strong> and <strong>Register patient</strong> buttons at the top save a trip through the menu.</li>
   <li><strong>Clinic flow</strong> shows the patients who have arrived. A patient starts in <em>Waiting</em>; choose a <strong>room</strong> and press <strong>Call in</strong> to move them to <em>With a clinician</em>; when they are done, mark them seen and they move to <em>Seen today</em>. Pressed by mistake? Use the undo or <em>back to waiting</em> control.</li>
   <li><strong>Today's schedule</strong> lists the day's appointments with time, patient, clinician, visit type and status. <strong>All appointments</strong> opens the full calendar.</li>
+  <li><strong>Calls to make</strong> lists tomorrow's appointments and today's coming ones with the patient's phone number. Phone them yourself, then press <em>Called / Confirmed</em> or <em>No answer</em> (add a short note if useful). Patients who did not arrive appear under <em>Missed</em>: press <em>Mark missed</em>, then record each call. The system never sends a message.</li>
   <li><strong>At a glance</strong> shows key numbers for the clinic, and <strong>Recent activity</strong> lists what was just done. Use <em>Show older activity</em> to go back further.</li>
 </ul>
 <div class="g-note">Your administrator can switch some optional areas off for the whole clinic. If a card or menu item is absent for everyone, that is why.</div>
@@ -163,6 +164,12 @@ HTML,
   <li>Add any booking notes and press <strong>Confirm Schedule</strong>.</li>
 </ol>
 <h4>Viewing</h4>
+<h4>Day and week calendar</h4>
+<p>Use <strong>Day</strong> (one column per clinician) or <strong>Week</strong> (one column per day for one clinician). Click an empty slot to book at that time. Blocks are coloured by visit type; hatched blocks are unavailable times (lunch, leave), which you can add under the calendar. On a phone the calendar is a simple list.</p>
+<h4>Repeating appointments</h4>
+<p>When booking, choose <strong>Repeat</strong> (every week, 2 weeks or month) and how many appointments. Days that clash are skipped and listed. In the list, the cancel button cancels one; the repeat-arrows button cancels this and all later ones in the series.</p>
+<h4>Visit types</h4>
+<p>Administrators set visit types, their length in minutes and colour under Administration, Appointment types. The length sets how long each booking blocks the clinician.</p>
 <p>Three views sit above the list: <strong>Active / Upcoming</strong>, <strong>Completed</strong> and <strong>All Appointments</strong>. Each row shows date and time, doctor, visit type and status.</p>
 <h4>Changing or cancelling</h4>
 <p>Open the appointment's edit action, change the doctor, date, time, type, status or notes, and press <strong>Save Changes</strong>. To cancel, set the status accordingly so the history is kept. Deleting an appointment completely is limited to roles with full access to appointments (by default Receptionists and Administrators).</p>

@@ -931,3 +931,57 @@ input[type="checkbox"], input[type="radio"] { border-radius: 6px; }
 @media (min-width: 640px) {
   .nx-filter-row { grid-template-columns: minmax(0, 1fr) 12rem auto; }
 }
+/* ---- Scheduling: view tabs, day/week calendar grid, appointment type cards, front-desk call list ---- */
+.nx-view-tab { display: inline-flex; align-items: center; gap: .35rem; min-height: 40px; padding: 0 .9rem; border-radius: .75rem; font-size: .8rem; font-weight: 700;
+  background: rgb(var(--c-slate-100)); color: rgb(var(--c-slate-700)); border: 1px solid rgb(var(--c-slate-200)); }
+.nx-view-tab:hover { background: rgb(var(--c-slate-200)); }
+.nx-view-tab-on { background: rgb(var(--c-blue-700)); color: #fff; border-color: transparent; }
+.nx-view-tab-on:hover { background: rgb(var(--c-blue-800)); }
+
+.nx-cal { --nx-cal-time: 4.5rem; --nx-cal-row: 1.25rem; min-width: calc(var(--nx-cal-time) + var(--cols, 1) * 8rem); font-size: 12px; }
+.nx-cal-head, .nx-cal-cells, .nx-cal-layer { display: grid; grid-template-columns: var(--nx-cal-time) repeat(var(--cols, 1), minmax(8rem, 1fr)); }
+.nx-cal-head { position: sticky; top: 0; z-index: 3; background: rgb(var(--c-slate-50)); border-bottom: 1px solid rgb(var(--c-slate-200)); }
+.nx-cal-colhead { padding: .5rem .5rem; font-weight: 700; color: rgb(var(--c-slate-800)); border-left: 1px solid rgb(var(--c-slate-200)); min-width: 0; }
+.nx-cal-today { background: rgb(var(--c-blue-50)); }
+.nx-cal-body { position: relative; }
+.nx-cal-cells { grid-auto-rows: var(--nx-cal-row); }
+.nx-cal-time { padding-right: .4rem; text-align: right; font-size: 10px; line-height: var(--nx-cal-row); color: rgb(var(--c-slate-500)); white-space: nowrap; }
+.nx-cal-slot { display: block; border-left: 1px solid rgb(var(--c-slate-200)); border-top: 1px dotted rgb(var(--c-slate-200)); }
+.nx-cal-slot.nx-cal-hour, .nx-cal-time.nx-cal-hour { border-top: 1px solid rgb(var(--c-slate-200)); }
+a.nx-cal-slot:hover { background: rgb(var(--c-blue-50)); }
+a.nx-cal-slot:focus-visible { outline: 2px solid rgb(var(--c-blue-700)); outline-offset: -2px; background: rgb(var(--c-blue-50)); }
+.nx-cal-slot-off { background: rgb(var(--c-slate-50)); }
+.nx-cal-layer { position: absolute; inset: 0; pointer-events: none; grid-auto-rows: var(--nx-cal-row); }
+.nx-cal-item { pointer-events: auto; display: block; min-width: 0; min-height: 0; overflow: hidden; margin: 1px 2px; padding: 1px 5px; border-radius: 6px; line-height: 1.25; color: rgb(var(--c-slate-900)); }
+.nx-cal-appt { border-left: 4px solid rgb(var(--c-slate-500)); background-color: rgb(var(--c-slate-100)); }
+a.nx-cal-appt:hover { filter: brightness(.96); }
+a.nx-cal-appt:focus-visible { outline: 2px solid rgb(var(--c-blue-700)); }
+.nx-cal-block { background: repeating-linear-gradient(135deg, rgb(var(--c-slate-100)), rgb(var(--c-slate-100)) 6px, rgb(var(--c-slate-200)) 6px, rgb(var(--c-slate-200)) 12px); border: 1px solid rgb(var(--c-slate-300)); }
+.nx-cal-swatch { display: inline-block; width: .7rem; height: .7rem; border-radius: 3px; flex: none; background: rgb(var(--c-slate-400)); }
+.nx-cal-swatch-block { background: repeating-linear-gradient(135deg, rgb(var(--c-slate-300)), rgb(var(--c-slate-300)) 2px, rgb(var(--c-slate-100)) 2px, rgb(var(--c-slate-100)) 4px); border: 1px solid rgb(var(--c-slate-300)); }
+.nx-cal-row { display: flex; align-items: center; gap: .65rem; padding: .65rem 1rem; min-height: 44px; }
+a.nx-cal-row:hover { background: rgb(var(--c-slate-50)); }
+
+.nx-type-card { display: grid; grid-template-columns: 1fr; gap: .75rem; align-items: end; padding: 1rem 1.25rem; background: #fff; border: 1px solid rgb(var(--c-slate-200)); border-radius: 1rem; }
+.nx-type-new { border-style: dashed; }
+.nx-type-color { width: 100%; height: 2.5rem; padding: 2px; border: 1px solid rgb(var(--c-slate-300)); border-radius: .5rem; background: #fff; }
+@media (min-width: 640px) {
+  .nx-type-card { grid-template-columns: minmax(0, 2fr) 6rem 5rem minmax(0, 1.4fr) auto; }
+}
+
+.nx-call-row { display: grid; grid-template-columns: 1fr; gap: .5rem; padding: .85rem 1.25rem; border-top: 1px solid rgb(var(--c-slate-100)); }
+.nx-call-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.nx-call-note { min-width: 0; }
+.nx-call-btn { display: inline-flex; align-items: center; min-height: 40px; padding: 0 .8rem; border-radius: .6rem; border: 1px solid rgb(var(--c-slate-300)); background: #fff; font-size: 12px; font-weight: 700; color: rgb(var(--c-slate-700)); cursor: pointer; }
+.nx-call-btn:hover { background: rgb(var(--c-slate-50)); }
+.nx-call-btn-ok { border-color: #34d399; color: #065f46; }
+.nx-call-btn-warn { border-color: #fbbf24; color: #92400e; }
+.nx-call-chip { display: inline-flex; padding: 0 .5rem; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgb(var(--c-slate-100)); color: rgb(var(--c-slate-700)); }
+.nx-call-chip-ok { background: #d1fae5; color: #065f46; }
+.nx-call-chip-warn { background: #fef3c7; color: #92400e; }
+@media (min-width: 768px) {
+  .nx-call-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr); align-items: center; }
+}
+.nx-cal-desktop { display: none; }
+@media (min-width: 768px) { .nx-cal-desktop { display: block; } .nx-cal-mobile { display: none; } }
+.nx-call-note { font-size: 13px; padding: .45rem .65rem; flex: 1 1 14rem; }

@@ -70,7 +70,7 @@ if (!function_exists('nxInitials')) {
 // Live counters for the sidebar (cheap COUNT queries; never block rendering)
 $nxCounts = ['calendar' => 0, 'dashboard' => 0, 'inventory' => 0];
 try {
-    $c = $pdo->prepare("SELECT COUNT(*) FROM appointments WHERE tenant_id = ? AND appointment_date = ? AND status NOT IN ('Completed','Cancelled')");
+    $c = $pdo->prepare("SELECT COUNT(*) FROM appointments WHERE tenant_id = ? AND appointment_date = ? AND status NOT IN ('Completed','Cancelled','Missed')");
     $c->execute([$currentTenantId, date('Y-m-d')]);
     $nxCounts['calendar'] = (int) $c->fetchColumn();
     $c = $pdo->prepare("SELECT COUNT(*) FROM queue WHERE tenant_id = ? AND status = 'Waiting'");
