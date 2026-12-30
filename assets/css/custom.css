@@ -926,3 +926,8 @@ input[type="checkbox"], input[type="radio"] { border-radius: 6px; }
 .nx-record-fieldset:disabled textarea,
 .nx-record-fieldset:disabled input { color: rgb(var(--c-slate-700)); cursor: not-allowed; }
 .nx-record-fieldset:disabled textarea { background: rgb(var(--c-slate-50)); }
+/* Search row on the Contacts page: search box grows, type and button keep their size */
+.nx-filter-row { display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) {
+  .nx-filter-row { grid-template-columns: minmax(0, 1fr) 12rem auto; }
+}

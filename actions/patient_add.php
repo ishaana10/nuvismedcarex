@@ -89,6 +89,7 @@ $stmt = $pdo->prepare("INSERT INTO patients (id, tenant_id, mrn, first_name, las
 }, 10001);
 
 \ClinicFlow\Services\PatientIdentifiers::save($pdo, $tenantId, $patientId, \ClinicFlow\Services\PatientIdentifiers::fromPost($_POST));
+(new \ClinicFlow\Services\ReferralSources($pdo, $tenantId))->setForPatient($patientId, $_POST['referral_source_id'] ?? null, $_POST['referral_contact_id'] ?? null);
 
 // Add to activity log
 $actStmt = $pdo->prepare("INSERT INTO activities (id, tenant_id, type, title, detail, timestamp, badge_type) VALUES (?, ?, ?, ?, ?, ?, ?)");
