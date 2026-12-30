@@ -21,7 +21,7 @@ $tenantIdAc = \ClinicFlow\Shared\TenantContext::getTenantId();
 // Staff in this clinic, grouped by role
 $staff = [];
 try {
-    $st = $pdo->prepare("SELECT id, name, email, role, specialty, is_active, avatar FROM doctors WHERE (tenant_id = ? OR tenant_id IS NULL) ORDER BY is_active DESC, name ASC");
+    $st = $pdo->prepare("SELECT id, name, email, role, specialty, is_active, avatar FROM doctors WHERE tenant_id = ? ORDER BY is_active DESC, name ASC");
     $st->execute([$tenantIdAc]);
     $staff = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
 } catch (\Throwable $e) {

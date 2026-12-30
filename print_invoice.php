@@ -71,13 +71,13 @@ if (!empty($invoice['patient_id'])) {
 // Fetch Attending Doctor / Cashier info for E-signature and Digital Stamp
 $attendingDoc = null;
 if (!empty($invoice['cashier'])) {
-    $docStmt = $pdo->prepare("SELECT * FROM doctors WHERE (name = ? OR email = ?) AND (tenant_id = ? OR tenant_id IS NULL) LIMIT 1");
+    $docStmt = $pdo->prepare("SELECT * FROM doctors WHERE (name = ? OR email = ?) AND tenant_id = ? LIMIT 1");
     $docStmt->execute([$invoice['cashier'], $invoice['cashier'], $currentTenantId]);
     $attendingDoc = $docStmt->fetch();
 }
 if (!$attendingDoc) {
     // Fallback to active doctor for tenant
-    $docStmt = $pdo->prepare("SELECT * FROM doctors WHERE (tenant_id = ? OR tenant_id IS NULL) AND is_active = 1 ORDER BY esignature DESC, digital_stamp DESC LIMIT 1");
+    $docStmt = $pdo->prepare("SELECT * FROM doctors WHERE tenant_id = ? AND is_active = 1 ORDER BY esignature DESC, digital_stamp DESC LIMIT 1");
     $docStmt->execute([$currentTenantId]);
     $attendingDoc = $docStmt->fetch();
 }

@@ -72,7 +72,7 @@ try {
             if (!$ac->isCustomRole($role)) {
                 $done('Not deleted', 'Built-in roles can be reset but not deleted.', 'error');
             }
-            $mv = $pdo->prepare("UPDATE doctors SET role = 'Staff' WHERE role = ? AND (tenant_id = ? OR tenant_id IS NULL)");
+            $mv = $pdo->prepare("UPDATE doctors SET role = 'Staff' WHERE role = ? AND tenant_id = ?");
             $mv->execute([$role, $tenantId]);
             $moved = $mv->rowCount();
             $ac->deleteRole($role);
@@ -97,7 +97,7 @@ try {
             if ($userId === ($_SESSION['user_id'] ?? '')) {
                 $done('Role not changed', "You can't change your own role. Ask another administrator.", 'error');
             }
-            $st = $pdo->prepare("SELECT id, name, role FROM doctors WHERE id = ? AND (tenant_id = ? OR tenant_id IS NULL)");
+            $st = $pdo->prepare("SELECT id, name, role FROM doctors WHERE id = ? AND tenant_id = ?");
             $st->execute([$userId, $tenantId]);
             $user = $st->fetch(PDO::FETCH_ASSOC);
             if (!$user) {
@@ -108,7 +108,7 @@ try {
                 $done('Role not changed', 'Only a developer can change a developer account.', 'error');
             }
             if (in_array($oldRole, AccessControl::LOCKED_ROLES, true) && !in_array($role, AccessControl::LOCKED_ROLES, true)) {
-                $c = $pdo->prepare("SELECT role FROM doctors WHERE (tenant_id = ? OR tenant_id IS NULL) AND is_active = 1 AND id <> ?");
+                $c = $pdo->prepare("SELECT role FROM doctors WHERE tenant_id = ? AND is_active = 1 AND id <> ?");
                 $c->execute([$tenantId, $userId]);
                 $others = array_filter($c->fetchAll(PDO::FETCH_COLUMN), fn($r) => in_array(AccessControl::normaliseRole((string) $r), AccessControl::LOCKED_ROLES, true));
                 if (!$others) {
