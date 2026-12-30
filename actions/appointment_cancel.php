@@ -22,11 +22,14 @@ if ($id === '') {
 }
 
 try {
-    $pdo = getDB();
-    $stmt = $pdo->prepare("UPDATE appointments SET status = 'Cancelled', updated_at = CURRENT_TIMESTAMP
-                            WHERE id = ? AND tenant_id = ? AND status NOT IN ('Completed', 'Cancelled')");
-    $stmt->execute([$id, \ClinicFlow\Shared\TenantContext::getTenantId()]);
-    if ($stmt->rowCount() > 0) {
+    $tenantId = \ClinicFlow\Shared\TenantContext::getTenantId();
+    $svc = \ClinicFlow\Shared\Container::getInstance()->get(\ClinicFlow\Services\AppointmentService::class);
+    // scope "rest": this appointment and the later ones in its repeat series
+    $scope = ($_POST['scope'] ?? 'one') === 'rest' ? 'rest' : 'one';
+    $n = $svc->cancelAppointment($id, $scope, $tenantId);
+    if ($n > 1) {
+        setToast('Appointments Cancelled', "{$n} appointments in the series were cancelled and are kept in the record.");
+    } elseif ($n === 1) {
         setToast('Appointment Cancelled', 'The appointment was cancelled and is kept in the record.');
     } else {
         setToast('Nothing to cancel', 'That appointment is already completed or cancelled.', 'error');

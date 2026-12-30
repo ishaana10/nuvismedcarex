@@ -18,25 +18,42 @@ use ClinicFlow\Services\AppointmentService;
 
 try {
     $appointmentService = Container::getInstance()->get(AppointmentService::class);
-    $result = $appointmentService->scheduleAppointment($_POST);
 
-    // Tag the new appointment with the active clinic location (best-effort; a
+    // Optional repeat: weekly / fortnightly / monthly for a number of visits, sharing one series id.
+    $repeat = in_array($_POST['repeat'] ?? 'none', ['weekly', 'fortnightly', 'monthly'], true) ? $_POST['repeat'] : 'none';
+    $count = $repeat === 'none' ? 1 : max(2, min(26, (int) ($_POST['repeat_count'] ?? 4)));
+    $outcome = $appointmentService->scheduleSeries($_POST, $repeat, $count);
+    $created = $outcome['created'];
+    $result = $created[0];
+
+    // Tag the new appointments with the active clinic location (best-effort; a
     // missing column or no configured location must never block a booking).
     try {
-        if (!empty($result['id'])) {
-            $tid = \ClinicFlow\Shared\TenantContext::getTenantId();
-            $locSvc = Container::getInstance()->get(\ClinicFlow\Services\LocationService::class);
-            $locId = $_POST['location_id'] ?? $locSvc->getCurrentLocationId($tid);
-            if (!empty($locId)) {
-                $upd = getDB()->prepare("UPDATE appointments SET location_id = ? WHERE id = ? AND tenant_id = ?");
-                $upd->execute([$locId, $result['id'], $tid]);
+        $tid = \ClinicFlow\Shared\TenantContext::getTenantId();
+        $locSvc = Container::getInstance()->get(\ClinicFlow\Services\LocationService::class);
+        $locId = $_POST['location_id'] ?? $locSvc->getCurrentLocationId($tid);
+        if (!empty($locId)) {
+            $upd = getDB()->prepare("UPDATE appointments SET location_id = ? WHERE id = ? AND tenant_id = ?");
+            foreach ($created as $c) {
+                $upd->execute([$locId, $c['id'], $tid]);
             }
         }
     } catch (\Throwable $ignore) {
         // location tagging is optional
     }
 
-    setToast("Appointment Scheduled", "Appointment for {$result['patient_name']} on {$result['appointment_date']} at {$result['time']} booked.");
+    if (count($created) === 1 && !$outcome['skipped']) {
+        setToast("Appointment Scheduled", "Appointment for {$result['patient_name']} on {$result['appointment_date']} at {$result['time']} booked.");
+    } else {
+        $msg = 'Booked ' . count($created) . ' of ' . (count($created) + count($outcome['skipped'])) . " for {$result['patient_name']} at {$result['time']}.";
+        if ($outcome['skipped']) {
+            $msg .= ' Not booked: ' . implode('; ', array_map(
+                static fn(array $k): string => date('D j M', strtotime($k['date'])) . ' (' . rtrim($k['reason'], '. ') . ')',
+                $outcome['skipped']
+            )) . '.';
+        }
+        setToast($outcome['skipped'] ? 'Some repeats were skipped' : 'Repeat appointments booked', $msg, $outcome['skipped'] ? 'info' : 'success');
+    }
     header("Location: ../appointment.php");
     exit;
 } catch (\InvalidArgumentException $e) {
