@@ -1067,3 +1067,9 @@ html, body { max-width: 100%; overflow-x: clip; }
 @media (max-width: 767px) {
   .fixed.inset-0 form { padding: 1rem; }
 }
+
+/* Long unbroken text (a pasted result, a long file name, a visit title) must wrap inside its card.
+   "anywhere" also lets flex and grid items shrink, so a single long word can no longer stretch the
+   whole page, and with it the layout width every popup is centred on. */
+main { overflow-wrap: break-word; }
+@media (max-width: 767px) { main { overflow-wrap: anywhere; } }
