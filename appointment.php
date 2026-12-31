@@ -340,7 +340,7 @@ if ($action === 'edit' && !empty($editApptId)) {
 <!-- Appointments Overview List -->
 <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-5 shadow-xs">
     <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
+        <table class="w-full text-left text-xs" data-nx-stack="on">
             <thead>
                 <tr class="border-b border-outline-variant/30 text-outline uppercase text-[10px] font-bold tracking-wider">
                     <th class="py-2.5 px-3">Date & Time</th>
@@ -392,8 +392,8 @@ if ($action === 'edit' && !empty($editApptId)) {
                                 <?= htmlspecialchars($status) ?>
                             </span>
                         </td>
-                        <td class="py-3 px-3 text-right">
-                            <div class="inline-flex items-center gap-1.5 justify-end">
+                        <td class="py-3 px-3 text-right min-w-[10rem]">
+                            <div class="flex flex-wrap items-center gap-1.5 justify-end">
                                 <?php // Launching a visit is clinical work, so the front desk is not offered it ?>
                                 <?php if ($nxCanLaunchVisit): ?>
                                     <a href="clinical_visit.php?patient_id=<?= htmlspecialchars($a['patient_id'] ?? '') ?>&appointment_id=<?= htmlspecialchars($a['id'] ?? '') ?>" class="px-2.5 py-1 bg-primary text-white rounded-lg text-[11px] font-semibold hover:bg-primary/90 transition">

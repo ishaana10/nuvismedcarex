@@ -98,6 +98,7 @@ if (!function_exists('nxAccess')) {
         // Documents
         'actions/upload_file.php'         => ['documents', 'edit'],
         'actions/view_file.php'           => ['documents', 'view'],
+        'actions/legacy_records_upload.php' => ['legacy_records', 'edit'],
         'actions/delete_uploaded_file.php' => ['documents', 'full'],
         // Clinic settings
         'actions/admin_save_settings.php' => ['settings', 'edit'],
@@ -325,6 +326,13 @@ if (!function_exists('nxAccess')) {
         $verb = ['view' => 'open', 'edit' => 'make changes in', 'full' => 'delete records in'][$level] ?? 'use';
         $role = nxCurrentRole();
         $message = "Your role ({$role}) can't {$verb} {$label}. Ask a clinic administrator if you need this.";
+        try {
+            if (nxCurrentRole() !== 'Developer' && nxAccess()->planLeavesOut($module)) {
+                $message = "{$label} is not part of your clinic's plan. It is included in higher plans, so ask us about upgrading.";
+            }
+        } catch (\Throwable $e) {
+            // keep the role message
+        }
 
         $wantsJson = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
             || str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json');

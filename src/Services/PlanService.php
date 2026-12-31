@@ -14,7 +14,7 @@ use PDO;
 class PlanService
 {
     /** Areas a plan can include or leave out. Everything else is always available. */
-    public const OPTIONAL_MODULES = ['charts', 'encounters', 'billing', 'inventory', 'documents'];
+    public const OPTIONAL_MODULES = ['charts', 'encounters', 'billing', 'inventory', 'documents', 'legacy_records'];
 
     private PDO $db;
     /** @var array<string,?array> */
