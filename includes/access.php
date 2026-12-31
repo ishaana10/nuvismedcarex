@@ -25,6 +25,7 @@ if (!function_exists('nxAccess')) {
         'calendar'         => ['appointments', 'view'],
         'clinical-visit'   => ['encounters', 'view'],
         'billing'          => ['billing', 'view'],
+        'reports'          => ['billing', 'view'],   // Reports page: closest module is billing
         'inventory'        => ['inventory', 'view'],
         'uploads'          => ['documents', 'view'],
         'settings'         => null,  // everyone may open their own settings
@@ -67,6 +68,7 @@ if (!function_exists('nxAccess')) {
         'actions/insurance_report_save.php'   => ['billing', 'edit'],
         'actions/insurance_report_export.php' => ['billing', 'view'],
         'actions/zreport_export.php'      => ['billing', 'view'],
+        'actions/report_export.php'        => ['billing', 'view'],
         'print_insurance_report.php'      => ['billing', 'view'],
         'actions/send_receipt_email.php'  => ['billing', 'view'],
         'print_invoice.php'               => ['billing', 'view'],
