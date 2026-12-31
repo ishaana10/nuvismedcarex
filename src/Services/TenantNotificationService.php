@@ -127,7 +127,7 @@ final class TenantNotificationService
 
     private function wrap(string $title, string $inner): string
     {
-        return "<div style='font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px;border:1px solid #e2e8f0;border-radius:12px'>"
+        return "<div style='font-family:Arial,sans-serif;width:100%;max-width:600px;margin:0;box-sizing:border-box;padding:20px;border:1px solid #e2e8f0;border-radius:12px'>"
             . "<h2 style='color:#164487;margin:0 0 4px'>Medix</h2>"
             . "<p style='color:#64748b;font-size:13px;margin:0 0 12px'>by Nuvis Technologies</p>"
             . "<hr style='border:0;border-top:1px solid #e2e8f0;margin:12px 0'>"

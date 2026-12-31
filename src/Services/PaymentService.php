@@ -192,7 +192,7 @@ class PaymentService
 
     private function wrap(string $inner): string
     {
-        return '<div style="font-family:system-ui,Arial,sans-serif;max-width:520px;margin:auto;color:#0f172a"><p style="margin:0 0 12px"><strong style="color:#164487;font-size:18px">Medix</strong> <span style="color:#64748b;font-size:12px">by Nuvis Technologies</span></p>' . $inner . '</div>';
+        return '<div style="font-family:system-ui,Arial,sans-serif;width:100%;max-width:560px;margin:0;color:#0f172a"><p style="margin:0 0 12px"><strong style="color:#164487;font-size:18px">Medix</strong> <span style="color:#64748b;font-size:12px">by Nuvis Technologies</span></p>' . $inner . '</div>';
     }
 
     private function mailClinic(string $tenantId, string $subject, string $inner, string $type): bool

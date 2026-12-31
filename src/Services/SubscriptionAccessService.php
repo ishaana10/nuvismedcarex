@@ -133,7 +133,7 @@ class SubscriptionAccessService
         if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
             return false;
         }
-        $html = '<div style="font-family:system-ui,Arial,sans-serif;max-width:520px;margin:auto;color:#0f172a"><p style="margin:0 0 12px"><strong style="color:#164487;font-size:18px">Medix</strong> <span style="color:#64748b;font-size:12px">by Nuvis Technologies</span></p>' . $inner . '</div>';
+        $html = '<div style="font-family:system-ui,Arial,sans-serif;width:100%;max-width:560px;margin:0;color:#0f172a"><p style="margin:0 0 12px"><strong style="color:#164487;font-size:18px">Medix</strong> <span style="color:#64748b;font-size:12px">by Nuvis Technologies</span></p>' . $inner . '</div>';
         return (bool) ($this->mail->sendPlatformEmail($to, $subject, $html, $type)['success'] ?? false);
     }
 }

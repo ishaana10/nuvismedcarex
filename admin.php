@@ -630,7 +630,7 @@ function openLocationModal(data) {
                 ['Last payment', $subSummary['last_payment'] ? date('d M Y', strtotime($subSummary['last_payment'])) : '—', 'history', 'text-slate-700'],
             ];
         ?>
-        <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <?php foreach ($cards as [$label, $value, $icon, $color]): ?>
                 <div class="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30">
                     <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider"><span class="material-symbols-outlined text-[16px] <?= $color ?>"><?= $icon ?></span><?= $label ?></div>
