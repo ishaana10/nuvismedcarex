@@ -1117,7 +1117,7 @@ $fmtBytes = function ($b) {
     $savedRbac = json_decode($savedRbacJson, true) ?: [];
 
     $currentTenantId = \ClinicFlow\Shared\TenantContext::getTenantId();
-    $usersStmt = $pdo->prepare("SELECT id, name, email, role, is_active FROM doctors WHERE tenant_id = ? OR tenant_id IS NULL ORDER BY name ASC");
+    $usersStmt = $pdo->prepare("SELECT id, name, email, role, is_active FROM doctors WHERE tenant_id = ? ORDER BY name ASC");
     $usersStmt->execute([$currentTenantId]);
     $allUsers = $usersStmt->fetchAll();
 

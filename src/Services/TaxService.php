@@ -86,7 +86,7 @@ class TaxService
     public function cancelInvoice(string $originalInvoiceId, string $cashierName = 'Admin'): string
     {
         $tenantId = \ClinicFlow\Shared\TenantContext::getTenantId();
-        $stmt = $this->pdo->prepare("SELECT * FROM invoices WHERE id = ? AND (tenant_id = ? OR tenant_id IS NULL)");
+        $stmt = $this->pdo->prepare("SELECT * FROM invoices WHERE id = ? AND tenant_id = ?");
         $stmt->execute([$originalInvoiceId, $tenantId]);
         $orig = $stmt->fetch(PDO::FETCH_ASSOC);
 
