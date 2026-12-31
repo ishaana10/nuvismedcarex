@@ -84,13 +84,12 @@ $lrPlanLocked = false;
 $lrFiles = [];
 if (nxCan('documents', 'view')) {
     try {
-        if ($lrCanUpload) {
-            $lrFiles = (new \ClinicFlow\Services\LegacyRecordService(
-                $pdo,
-                \ClinicFlow\Shared\Container::getInstance()->get(\ClinicFlow\Services\FileUploadService::class),
-                new \ClinicFlow\Services\UploadCompressor()
-            ))->forPatient((string) $patient['id']);
-        } elseif (nxCan('documents', 'edit')) {
+        $lrFiles = (new \ClinicFlow\Services\LegacyRecordService(
+            $pdo,
+            \ClinicFlow\Shared\Container::getInstance()->get(\ClinicFlow\Services\FileUploadService::class),
+            new \ClinicFlow\Services\UploadCompressor()
+        ))->forPatient((string) $patient['id']);
+        if (!$lrCanUpload && nxCan('documents', 'edit')) {
             $lrPlan = $pdo->prepare("SELECT plan FROM tenants WHERE id = ? LIMIT 1");
             $lrPlan->execute([\ClinicFlow\Shared\TenantContext::getTenantId()]);
             $lrPlanLocked = (new \ClinicFlow\Services\PlanService($pdo))->excludes((string) $lrPlan->fetchColumn(), 'legacy_records');
@@ -383,6 +382,7 @@ $clinicSettings = $settings;
         </div>
 
         <?php include __DIR__ . '/includes/patient_letters_card.php'; ?>
+        <?php include __DIR__ . '/includes/patient_legacy_records.php'; ?>
 
         <!-- Past Encounters -->
         <?php
@@ -1012,26 +1012,6 @@ function openCreateInvoiceForVisit(pv) {
                 <button type="submit" class="btn-primary px-4 py-2 rounded-xl font-semibold">Upload</button>
             </div>
         </form>
-        <?php if ($lrFiles): ?>
-            <div class="mt-5 pt-4 border-t border-outline-variant/20">
-                <h4 class="font-bold text-slate-700 text-xs mb-2">Already uploaded (<?= count($lrFiles) ?>)</h4>
-                <ul class="divide-y divide-slate-100 text-xs">
-                    <?php foreach ($lrFiles as $lf): ?>
-                        <li class="py-2 flex flex-wrap items-center gap-x-3 gap-y-1 justify-between">
-                            <span class="min-w-0 break-words font-semibold text-slate-800"><?= htmlspecialchars((string) $lf['original_name']) ?></span>
-                            <span class="text-[11px] text-slate-500 flex items-center gap-2">
-                                <?= htmlspecialchars(date('j M Y', strtotime((string) ($lf['created_at'] ?? 'now')))) ?>
-                                <?= round(((int) ($lf['file_size'] ?? 0)) / 1024) ?> KB
-                                <?php $lrs = (string) ($lf['remote_status'] ?? ''); ?>
-                                <?php if ($lrs === 'synced'): ?><span class="inline-flex px-2 rounded-full bg-emerald-100 text-emerald-800 font-bold">In cloud</span>
-                                <?php elseif ($lrs === 'failed'): ?><span class="inline-flex px-2 rounded-full bg-amber-100 text-amber-800 font-bold">Cloud copy failed</span>
-                                <?php else: ?><span class="inline-flex px-2 rounded-full bg-slate-100 text-slate-700 font-bold">On this server</span><?php endif; ?>
-                            </span>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            </div>
-        <?php endif; ?>
     </div>
 </div>
 <?php endif; ?>
