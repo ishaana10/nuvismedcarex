@@ -462,7 +462,6 @@ $clinicSettings = $settings;
                                 <?php endif; ?>
                             </div>
                             <?php endif; ?>
-                            <div class="flex items-center justify-between text-[11px] text-outline pt-2 border-t border-outline-variant/20">
                             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-outline pt-2 border-t border-outline-variant/20">
                                 <span>Attending: <strong class="text-slate-700"><?= htmlspecialchars($pv['doctor_name']) ?></strong></span>
                                 <div class="flex items-center gap-2">
