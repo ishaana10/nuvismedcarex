@@ -125,8 +125,8 @@ $clinicSettings = $settings;
                 </div>
             <?php endif; ?>
             <div>
-                <div class="flex items-center gap-3">
-                    <h1 class="text-2xl font-bold text-on-surface"><?= htmlspecialchars($patient['first_name'] . ' ' . $patient['last_name']) ?></h1>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <h1 class="text-2xl font-bold text-on-surface min-w-0 break-words"><?= htmlspecialchars($patient['first_name'] . ' ' . $patient['last_name']) ?></h1>
                     <span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-xs font-bold font-mono">
                         <?= htmlspecialchars($patient['mrn']) ?>
                     </span>
@@ -252,7 +252,7 @@ $clinicSettings = $settings;
                 <div class="space-y-3">
                     <?php foreach ($paginatedLabOrders as $lo): ?>
                         <div class="p-3 bg-surface-container-low rounded-xl border border-outline-variant/30 text-xs space-y-2">
-                            <div class="flex items-center justify-between">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     <span class="font-bold text-on-surface text-sm"><?= htmlspecialchars($lo['test_name']) ?></span>
                                     <span class="text-outline text-[11px] block"><?= htmlspecialchars($lo['category']) ?> • Ordered by <?= htmlspecialchars($lo['ordered_by']) ?> on <?= date('M d, Y', strtotime($lo['created_at'])) ?></span>
@@ -463,6 +463,7 @@ $clinicSettings = $settings;
                             </div>
                             <?php endif; ?>
                             <div class="flex items-center justify-between text-[11px] text-outline pt-2 border-t border-outline-variant/20">
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-outline pt-2 border-t border-outline-variant/20">
                                 <span>Attending: <strong class="text-slate-700"><?= htmlspecialchars($pv['doctor_name']) ?></strong></span>
                                 <div class="flex items-center gap-2">
                                     <?php if (!empty($pv['invoice_id'])): ?>
@@ -765,7 +766,7 @@ function closePastVisitModal() {
                 </div>
 
                 <div class="border border-outline-variant/30 rounded-xl overflow-hidden bg-white">
-                    <table class="w-full text-left" id="pastInvoiceItemsTable">
+                    <table class="w-full text-left" id="pastInvoiceItemsTable" data-nx-stack="on">
                         <thead class="bg-surface-container-high text-[10px] font-bold uppercase text-outline">
                             <tr>
                                 <th class="py-1.5 px-2">Item / Service Name</th>
