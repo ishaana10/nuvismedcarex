@@ -38,6 +38,7 @@ final class AccessControl
         'billing'      => ['label' => 'Billing',              'help' => 'Invoices, payments, receipts, insurance claims'],
         'inventory'    => ['label' => 'Inventory',            'help' => 'Stock, restocking and batches'],
         'documents'    => ['label' => 'Documents',            'help' => 'Uploaded files, scans and lab reports'],
+        'legacy_records' => ['label' => 'Old records upload', 'help' => 'Add scanned or photographed old patient records to a chart (higher plans)'],
         'settings'     => ['label' => 'Clinic settings',      'help' => 'Branding, receipts, email and integrations'],
         'users'        => ['label' => 'Staff & access',       'help' => 'Staff accounts, roles and this screen'],
         'developer'    => ['label' => 'Developer tools',      'help' => 'Git updates, cache, migrations and API keys'],
@@ -45,12 +46,12 @@ final class AccessControl
 
     /** Built-in roles and what they can do out of the box. */
     public const DEFAULT_MATRIX = [
-        'Administrator' => ['patients' => 3, 'appointments' => 3, 'charts' => 3, 'encounters' => 3, 'billing' => 3, 'inventory' => 3, 'documents' => 3, 'settings' => 3, 'users' => 3, 'developer' => 0],
-        'Doctor'        => ['patients' => 2, 'appointments' => 3, 'charts' => 3, 'encounters' => 3, 'billing' => 2, 'inventory' => 1, 'documents' => 2, 'settings' => 1, 'users' => 0, 'developer' => 0],
-        'Nurse'         => ['patients' => 2, 'appointments' => 2, 'charts' => 0, 'encounters' => 2, 'billing' => 0, 'inventory' => 1, 'documents' => 2, 'settings' => 0, 'users' => 0, 'developer' => 0],
-        'Receptionist'  => ['patients' => 2, 'appointments' => 2, 'charts' => 0, 'encounters' => 0, 'billing' => 2, 'inventory' => 0, 'documents' => 0, 'settings' => 0, 'users' => 0, 'developer' => 0],
-        'Staff'         => ['patients' => 1, 'appointments' => 1, 'charts' => 0, 'encounters' => 0, 'billing' => 0, 'inventory' => 0, 'documents' => 0, 'settings' => 0, 'users' => 0, 'developer' => 0],
-        'Developer'     => ['patients' => 3, 'appointments' => 3, 'charts' => 3, 'encounters' => 3, 'billing' => 3, 'inventory' => 3, 'documents' => 3, 'settings' => 3, 'users' => 3, 'developer' => 3],
+        'Administrator' => ['patients' => 3, 'appointments' => 3, 'charts' => 3, 'encounters' => 3, 'billing' => 3, 'inventory' => 3, 'documents' => 3, 'legacy_records' => 3, 'settings' => 3, 'users' => 3, 'developer' => 0],
+        'Doctor'        => ['patients' => 2, 'appointments' => 3, 'charts' => 3, 'encounters' => 3, 'billing' => 2, 'inventory' => 1, 'documents' => 2, 'legacy_records' => 2, 'settings' => 1, 'users' => 0, 'developer' => 0],
+        'Nurse'         => ['patients' => 2, 'appointments' => 2, 'charts' => 0, 'encounters' => 2, 'billing' => 0, 'inventory' => 1, 'documents' => 2, 'legacy_records' => 0, 'settings' => 0, 'users' => 0, 'developer' => 0],
+        'Receptionist'  => ['patients' => 2, 'appointments' => 2, 'charts' => 0, 'encounters' => 0, 'billing' => 2, 'inventory' => 0, 'documents' => 0, 'legacy_records' => 0, 'settings' => 0, 'users' => 0, 'developer' => 0],
+        'Staff'         => ['patients' => 1, 'appointments' => 1, 'charts' => 0, 'encounters' => 0, 'billing' => 0, 'inventory' => 0, 'documents' => 0, 'legacy_records' => 0, 'settings' => 0, 'users' => 0, 'developer' => 0],
+        'Developer'     => ['patients' => 3, 'appointments' => 3, 'charts' => 3, 'encounters' => 3, 'billing' => 3, 'inventory' => 3, 'documents' => 3, 'legacy_records' => 3, 'settings' => 3, 'users' => 3, 'developer' => 3],
     ];
 
     public const ROLE_DESCRIPTIONS = [
@@ -90,6 +91,12 @@ final class AccessControl
 
     private ?string $planCode = null;
     private ?PlanService $plans = null;
+
+    /** True when the clinic's subscription plan leaves this area out (as opposed to the person's role not allowing it). */
+    public function planLeavesOut(string $module): bool
+    {
+        return $this->planExcludes($module);
+    }
 
     /** True when this clinic's plan leaves the area out. Unknown plans and plans with no limits exclude nothing. */
     private function planExcludes(string $module): bool

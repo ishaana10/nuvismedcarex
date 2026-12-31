@@ -78,6 +78,27 @@ foreach ($pastVisits as $__pvRow) {
     $visitAddenda[$__pvRow['id']] = $nxEncounterSvc->getAddenda($__pvRow['id'], $currentTenantId);
 }
 $canAddAddendum = nxIsClinician() && nxCan('encounters', 'edit');
+// Old records upload: its own plan feature. People who could upload documents but whose plan leaves it out see why.
+$lrCanUpload = nxCan('legacy_records', 'edit');
+$lrPlanLocked = false;
+$lrFiles = [];
+if (nxCan('documents', 'view')) {
+    try {
+        if ($lrCanUpload) {
+            $lrFiles = (new \ClinicFlow\Services\LegacyRecordService(
+                $pdo,
+                \ClinicFlow\Shared\Container::getInstance()->get(\ClinicFlow\Services\FileUploadService::class),
+                new \ClinicFlow\Services\UploadCompressor()
+            ))->forPatient((string) $patient['id']);
+        } elseif (nxCan('documents', 'edit')) {
+            $lrPlan = $pdo->prepare("SELECT plan FROM tenants WHERE id = ? LIMIT 1");
+            $lrPlan->execute([\ClinicFlow\Shared\TenantContext::getTenantId()]);
+            $lrPlanLocked = (new \ClinicFlow\Services\PlanService($pdo))->excludes((string) $lrPlan->fetchColumn(), 'legacy_records');
+        }
+    } catch (\Throwable $e) {
+        error_log('[patient chart] old records: ' . $e->getMessage());
+    }
+}
 $__cur = function_exists('nxCurrencySymbol') ? nxCurrencySymbol() : '$';
 
 $totalPastVisitsCount = count($pastVisits);
@@ -148,6 +169,17 @@ $clinicSettings = $settings;
                 <span class="material-symbols-outlined text-base">edit</span>
                 <span>Edit Patient Info</span>
             </button>
+            <?php if ($lrCanUpload): ?>
+                <button type="button" data-on-click="document.getElementById('legacyRecordsModal').classList.remove('hidden')" class="px-4 py-2 bg-white text-slate-800 border border-slate-300 text-xs font-semibold rounded-xl hover:bg-slate-50 transition shadow-xs flex items-center gap-2">
+                    <span class="material-symbols-outlined text-base" aria-hidden="true">upload_file</span>
+                    <span>Upload old records</span>
+                </button>
+            <?php elseif ($lrPlanLocked): ?>
+                <span class="px-4 py-2 bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold rounded-xl flex items-center gap-2 cursor-not-allowed" title="Uploading old records is included in higher plans. Ask us about upgrading.">
+                    <span class="material-symbols-outlined text-base" aria-hidden="true">lock</span>
+                    <span>Upload old records <span class="font-normal">(higher plans)</span></span>
+                </span>
+            <?php endif; ?>
             <?php // A medical certificate is a clinician's statement ?>
             <?php if (nxCan('encounters', 'edit') && nxIsClinician()): ?>
                 <button data-on-click="document.getElementById('issueMedCertModal').classList.remove('hidden')" class="px-4 py-2 bg-emerald-600 text-white text-xs font-semibold rounded-xl hover:bg-emerald-700 transition shadow-xs flex items-center gap-2">
@@ -953,6 +985,56 @@ function openCreateInvoiceForVisit(pv) {
     document.getElementById('createInvoiceModal').classList.remove('hidden');
 }
 </script>
+
+<?php if ($lrCanUpload): ?>
+<!-- Modal: Upload old records -->
+<div id="legacyRecordsModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-surface-container-lowest rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-outline-variant/30 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-outline-variant/20">
+            <h3 class="text-base font-bold text-on-surface flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">upload_file</span>
+                <span>Upload old records</span>
+            </h3>
+            <button type="button" aria-label="Close" data-on-click="document.getElementById('legacyRecordsModal').classList.add('hidden')" class="text-outline hover:text-on-surface">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+        </div>
+        <form action="actions/legacy_records_upload.php" method="POST" enctype="multipart/form-data" class="space-y-4 text-xs">
+            <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
+            <input type="hidden" name="patient_id" value="<?= htmlspecialchars($patient['id']) ?>">
+            <div>
+                <label class="block font-bold text-slate-700 mb-1" for="legacy-files">Scans, photos or PDFs of <?= htmlspecialchars($patient['first_name']) ?>'s old records</label>
+                <input id="legacy-files" type="file" name="files[]" multiple required accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.zip" class="w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-primary file:text-white hover:file:bg-primary/90">
+                <p class="text-[11px] text-slate-500 mt-1.5">Up to 20 files at a time, this server accepts <?= htmlspecialchars(\ClinicFlow\Services\LegacyRecordService::limitsText()) ?>. Photos and scans are made smaller before saving, and PDFs too when this server can. Files are kept with this clinic's records and copied to the clinic's cloud storage when it is connected.</p>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" data-on-click="document.getElementById('legacyRecordsModal').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+                <button type="submit" class="btn-primary px-4 py-2 rounded-xl font-semibold">Upload</button>
+            </div>
+        </form>
+        <?php if ($lrFiles): ?>
+            <div class="mt-5 pt-4 border-t border-outline-variant/20">
+                <h4 class="font-bold text-slate-700 text-xs mb-2">Already uploaded (<?= count($lrFiles) ?>)</h4>
+                <ul class="divide-y divide-slate-100 text-xs">
+                    <?php foreach ($lrFiles as $lf): ?>
+                        <li class="py-2 flex flex-wrap items-center gap-x-3 gap-y-1 justify-between">
+                            <span class="min-w-0 break-words font-semibold text-slate-800"><?= htmlspecialchars((string) $lf['original_name']) ?></span>
+                            <span class="text-[11px] text-slate-500 flex items-center gap-2">
+                                <?= htmlspecialchars(date('j M Y', strtotime((string) ($lf['created_at'] ?? 'now')))) ?>
+                                <?= round(((int) ($lf['file_size'] ?? 0)) / 1024) ?> KB
+                                <?php $lrs = (string) ($lf['remote_status'] ?? ''); ?>
+                                <?php if ($lrs === 'synced'): ?><span class="inline-flex px-2 rounded-full bg-emerald-100 text-emerald-800 font-bold">In cloud</span>
+                                <?php elseif ($lrs === 'failed'): ?><span class="inline-flex px-2 rounded-full bg-amber-100 text-amber-800 font-bold">Cloud copy failed</span>
+                                <?php else: ?><span class="inline-flex px-2 rounded-full bg-slate-100 text-slate-700 font-bold">On this server</span><?php endif; ?>
+                            </span>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+<?php endif; ?>
 
 <!-- Modal: Issue Medical Certificate -->
 <div id="issueMedCertModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
