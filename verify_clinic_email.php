@@ -45,7 +45,7 @@ $clinic = $token !== '' ? (new TenantNotificationService($pdo, new EmailService(
         <p><a href="login.php">Sign in</a></p>
     <?php else: ?>
         <h1 class="bad">This link cannot be used</h1>
-        <p>It may have expired or already been used. Ask your Medix administrator to send a new confirmation email.</p>
+        <p>It may have expired or already been used. Sign in with your email and password and we will email you a fresh link.</p>
     <?php endif; ?>
 </main>
 </body>

@@ -165,4 +165,23 @@ class PaymentsAndDunningTest extends TestCase {
         $erp->upsertInvoice('t1', ['erp_invoice_id' => 'old', 'invoice_number' => 'INV-OLD', 'amount' => 10, 'status' => 'issued', 'issue_date' => '2026-01-01'] );
         $this->assertCount(1, $sent, 'old invoices found by a sync are not announced');
     }
+
+    public function testAdminBannerAppearsWhenDueSoonOrLate(): void {
+        $today = '2026-12-14';
+        $n = $this->access->noticeFor('t1', $today); // due 2026-12-20: 6 days away
+        $this->assertSame('due', $n['level']);
+        $this->assertStringContainsString('in 6 days', $n['text']);
+        $this->assertNull($this->access->noticeFor('t1', '2026-12-01'), 'nothing to say more than a week before');
+        $late = $this->access->noticeFor('t1', '2026-12-23');
+        $this->assertSame('late', $late['level']);
+        $this->assertStringContainsString('suspended in 4 days', $late['text']);
+        $this->assertSame('late', $this->access->noticeFor('t1', '2026-12-30')['level']);
+    }
+
+    public function testSubmittingAClaimAcknowledgesToTheClinic(): void {
+        $this->mails = [];
+        $this->claim();
+        $subjects = array_column(array_filter($this->mails, fn($m) => $m[0] === 't1@clinic.example'), 1);
+        $this->assertNotEmpty($subjects, 'clinic gets an acknowledgement');
+    }
 }

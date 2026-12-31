@@ -911,6 +911,18 @@ function nxCanChart() { var c = (window.NX_CONTEXT || {}).can || {}; return (c.c
     NX.confirm('You have already typed in: ' + names + '. Replace it with the template text?').then(function (yes) {
       if (yes) put(clash);
     });
+  // Copy buttons (data-nx-copy) and "fill another field from the chosen option" (data-nx-fill)
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-nx-copy]'); if (!b) return;
+    var text = b.getAttribute('data-nx-copy') || '';
+    function done() { NX.toast('Copied', text, 'success'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {});
+    else { var t = el('textarea', { text: text }); document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (x) {} t.remove(); }
+  });
+  document.addEventListener('change', function (e) {
+    var s = e.target; if (!s || !s.getAttribute || !s.getAttribute('data-nx-fill')) return;
+    var o = s.options && s.options[s.selectedIndex], f = s.form && s.form.elements[s.getAttribute('data-nx-fill')];
+    if (o && f && o.getAttribute('data-fill')) f.value = o.getAttribute('data-fill');
   });
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
