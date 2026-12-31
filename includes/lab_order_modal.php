@@ -95,7 +95,7 @@ $labCategories = [
 
             <!-- Custom / Additional Test Rows -->
             <div>
-                <div class="flex items-center justify-between mb-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <span class="font-bold text-slate-800 text-xs uppercase tracking-wider">Additional / Custom Tests</span>
                     <button type="button" data-on-click="addCustomLabRow('add-lab-custom-container')" class="px-2.5 py-1 bg-primary/10 text-primary hover:bg-primary/20 rounded-lg font-bold text-[11px] flex items-center gap-1 transition">
                         <span class="material-symbols-outlined text-xs">add</span> Add Custom Test
@@ -184,7 +184,7 @@ $labCategories = [
 
             <!-- Custom / Additional Test Rows for Edit -->
             <div>
-                <div class="flex items-center justify-between mb-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <span class="font-bold text-slate-800 text-xs uppercase tracking-wider">Additional / Custom Tests</span>
                     <button type="button" data-on-click="addCustomLabRow('edit-lab-custom-container')" class="px-2.5 py-1 bg-primary/10 text-primary hover:bg-primary/20 rounded-lg font-bold text-[11px] flex items-center gap-1 transition">
                         <span class="material-symbols-outlined text-xs">add</span> Add Custom Test
