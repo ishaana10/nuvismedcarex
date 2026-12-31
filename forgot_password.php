@@ -66,8 +66,8 @@ $email = sanitizeInput($_GET['email'] ?? '');
                     </div>
                     <div>
                         <label class="form-label" for="fp-new">New password</label>
-                        <input id="fp-new" type="password" name="new_password" required minlength="8" pattern="(?=.*[A-Z])(?=.*\d).{8,}" autocomplete="new-password" class="form-input !py-3 !text-sm" title="At least 8 characters, one capital letter and one number">
-                        <p class="mt-1.5 text-xs text-slate-500">At least 8 characters, with a capital letter and a number.</p>
+                        <input id="fp-new" type="password" name="new_password" required minlength="10" pattern="(?=.*[A-Z])(?=.*[a-z])(?=.*\d).{10,}" autocomplete="new-password" aria-describedby="fp-help" class="form-input !py-3 !text-sm" title="At least 10 characters with a capital letter, a small letter and a number">
+                        <p id="fp-help" class="mt-1.5 text-xs text-slate-500">At least 10 characters, with a capital letter, a small letter and a number.</p>
                     </div>
                     <div>
                         <label class="form-label" for="fp-confirm">Confirm new password</label>

@@ -299,7 +299,7 @@ $clinicDefaultPageSize = (int) nxSetting('default_pagination_limit', 10);
     <div class="space-y-6 max-w-3xl">
         <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-5">
             <h2 class="text-base font-semibold text-slate-900">Password</h2>
-            <p class="text-[13px] text-slate-500 mt-0.5 mb-3">At least 8 characters, with one capital letter and one number.</p>
+            <p class="text-[13px] text-slate-500 mt-0.5 mb-3">At least 10 characters, with a capital letter, a small letter and a number.</p>
             <button type="button" data-on-click="openChangePasswordModal()" class="btn-secondary">Change password</button>
         </section>
 

@@ -296,7 +296,10 @@ function ensureDoctorColumnsExist(PDO $pdo): void {
             'vitals' => 'TEXT',
             'prescriptions' => 'TEXT',
             'soap_notes' => 'TEXT',
-            'visit_id' => 'VARCHAR(100)'
+            'visit_id' => 'VARCHAR(100)',
+            'signed_by_id' => 'VARCHAR(50) NULL',
+            'signed_by_name' => 'VARCHAR(255) NULL',
+            'signed_at' => 'DATETIME NULL'
         ];
 
         foreach ($newPvCols as $colName => $colDef) {

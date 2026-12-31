@@ -1,7 +1,8 @@
 <?php
 /**
  * Administration sub-navigation shared by admin.php, access.php and receipt_settings.php.
- * $adminSection: users | access | clinic | receipts | email | inventory | insurance | consent | audit
+ * $adminSection: users | access | clinic | receipts | email | inventory | insurance | consent | templates | audit
+ * $adminSection: users | access | clinic | receipts | email | inventory | insurance | consent | letters | audit
  */
 $adminSection = $adminSection ?? 'users';
 $adminTabs = [
@@ -11,12 +12,16 @@ $adminTabs = [
     'appearance' => ['Appearance',     'palette',         'appearance_settings.php', ['settings', 'view']],
     'locations' => ['Locations',       'pin_drop',        'admin.php?tab=locations', ['settings', 'view']],
     'subscription' => ['Subscription', 'credit_card',     'admin.php?tab=subscription', ['settings', 'view']],
+    'apptypes'  => ['Appointment types', 'event', 'appointment_types.php',  ['settings', 'view']],
     'receipts'  => ['Receipts',        'receipt',         'receipt_settings.php',    ['settings', 'view']],
     'email'     => ['Email',           'mail',            'admin.php?tab=email',     ['settings', 'view']],
     'inventory' => ['Inventory setup', 'inventory_2',     'admin.php?tab=inventory', ['settings', 'view']],
     'insurance' => ['Insurance',       'health_and_safety', 'insurance_providers.php', ['settings', 'view']],
     'consent'   => ['Consent forms',   'assignment',      'consent_forms.php',       ['settings', 'view']],
+    'templates' => ['Note templates',  'edit_note',       'note_templates.php',      ['settings', 'view']],
     'documents' => ['Documents',       'prescriptions',   'document_settings.php',   ['settings', 'view']],
+    'data'      => ['Import & export', 'swap_vert',   'data.php',                ['users', 'full']],
+    'letters'   => ['Letter templates', 'mail',           'letter_templates.php',    ['settings', 'view']],
     'audit'     => ['Audit log',       'history',         'admin.php?tab=audit',     ['users', 'view']],
 ];
 ?>

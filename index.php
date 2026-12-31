@@ -63,9 +63,9 @@ $dashQuery('appointments', function () use ($pdo, $currentTenantId, $todayDate, 
     usort($all, $byTime);
     foreach ($all as $a) {
         if (($a['status'] ?? '') === 'Completed') { $seenToday[] = $a; }
-        elseif (($a['status'] ?? '') !== 'Cancelled') { $todayAppointments[] = $a; }
+        elseif (!in_array($a['status'] ?? '', ['Cancelled', 'Missed'], true)) { $todayAppointments[] = $a; }
     }
-    $s = $pdo->prepare("SELECT * FROM appointments WHERE tenant_id = ? AND appointment_date > ? AND status NOT IN ('Completed','Cancelled') ORDER BY appointment_date ASC LIMIT 30");
+    $s = $pdo->prepare("SELECT * FROM appointments WHERE tenant_id = ? AND appointment_date > ? AND status NOT IN ('Completed','Cancelled','Missed') ORDER BY appointment_date ASC LIMIT 30");
     $s->execute([$currentTenantId, $todayDate]);
     $upcomingAppointments = $s->fetchAll() ?: [];
     usort($upcomingAppointments, $byTime);
@@ -401,6 +401,8 @@ $canChart = nxCan('encounters', 'edit') && nxIsClinician();
                 </table>
             </div>
         </section>
+
+        <?php include __DIR__ . '/includes/front_desk_calls.php'; ?>
     </div>
 
     <!-- Right column -->

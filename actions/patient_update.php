@@ -144,6 +144,10 @@ $stmt->execute([
 ]);
 
 \ClinicFlow\Services\PatientIdentifiers::save($pdo, \ClinicFlow\Shared\TenantContext::getTenantId(), $patientId, \ClinicFlow\Services\PatientIdentifiers::fromPost($_POST));
+// Only touch referred-by when the form carried it (older forms and imports leave it alone)
+if (array_key_exists('referral_source_id', $_POST)) {
+    (new \ClinicFlow\Services\ReferralSources($pdo, \ClinicFlow\Shared\TenantContext::getTenantId()))->setForPatient($patientId, $_POST['referral_source_id'], $_POST['referral_contact_id'] ?? null);
+}
 
 setToast("Patient Updated", "Patient record for " . htmlspecialchars($firstName . ' ' . $lastName) . " updated successfully.");
 header("Location: " . nxPatientLanding((string) $patientId, '../'));

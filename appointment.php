@@ -91,6 +91,17 @@ try {
     error_log("Calendar doctors query error: " . $e->getMessage());
 }
 
+$typeSvc = new \ClinicFlow\Services\AppointmentTypeService($pdo);
+$activeTypes = $typeSvc->active($tenantId);
+
+// Day / week calendar (the default view stays the list)
+$view = in_array($_GET['view'] ?? 'list', ['list', 'day', 'week'], true) ? $_GET['view'] : 'list';
+
+// A click on an empty calendar slot opens the booking form with that day, time and clinician filled in
+$prefillDate = (isset($_GET['date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $_GET['date']) && $_GET['date'] >= date('Y-m-d')) ? (string) $_GET['date'] : date('Y-m-d');
+$prefillTime = \ClinicFlow\Services\AppointmentService::normalizeTime((string) ($_GET['time'] ?? '')) ?? \ClinicFlow\Services\AppointmentService::nextFreeChoice();
+$prefillDoctor = (string) ($_GET['doctor_id'] ?? '');
+
 $action = $_GET['action'] ?? '';
 $selectedPatientId = $_GET['patient_id'] ?? '';
 $editApptId = $_GET['id'] ?? '';
@@ -117,6 +128,14 @@ if ($action === 'edit' && !empty($editApptId)) {
         <span>Book Appointment</span>
     </a>
 </div>
+
+<nav class="mb-4 flex flex-wrap items-center gap-2" aria-label="Appointment views">
+    <?php foreach (['list' => ['List', 'list'], 'day' => ['Day', 'today'], 'week' => ['Week', 'calendar_month']] as $vk => [$vl, $vi]): ?>
+        <a href="appointment.php?view=<?= $vk ?>" <?= $view === $vk ? 'aria-current="page"' : '' ?> class="nx-view-tab <?= $view === $vk ? 'nx-view-tab-on' : '' ?>">
+            <span class="material-symbols-outlined text-base" aria-hidden="true"><?= $vi ?></span><span><?= $vl ?></span>
+        </a>
+    <?php endforeach; ?>
+</nav>
 
 <!-- Modal Dialog for Editing Appointment -->
 <?php if ($action === 'edit' && $editAppt): ?>
@@ -170,15 +189,20 @@ if ($action === 'edit' && !empty($editApptId)) {
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">Visit Type <span class="text-red-500">*</span></label>
                     <select name="type" required class="w-full bg-surface-container-low px-3 py-2 rounded-xl border border-outline-variant/40 focus:border-primary focus:bg-white focus:outline-none font-medium">
-                        <?php foreach (['Consultation', 'Follow-up', 'Routine Check', 'Urgent Care', 'Lab Results', 'Physical Exam'] as $vType): ?>
-                            <option value="<?= $vType ?>" <?= ($editAppt['type'] ?? '') === $vType ? 'selected' : '' ?>><?= $vType ?></option>
+                        <?php
+                        $__editTypes = array_column($activeTypes, 'name');
+                        if (!empty($editAppt['type']) && !in_array($editAppt['type'], $__editTypes, true)) { $__editTypes[] = $editAppt['type']; }
+                        foreach ($__editTypes as $vType): ?>
+                            <option value="<?= htmlspecialchars($vType) ?>" <?= ($editAppt['type'] ?? '') === $vType ? 'selected' : '' ?>><?= htmlspecialchars($vType) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">Status <span class="text-red-500">*</span></label>
                     <select name="status" required class="w-full bg-surface-container-low px-3 py-2 rounded-xl border border-outline-variant/40 focus:border-primary focus:bg-white focus:outline-none font-medium">
-                        <?php foreach (['Waiting', 'Arrived', 'In Progress', 'Completed'] as $st): ?>
+                        <?php $__sts = ['Waiting', 'Arrived', 'In Progress', 'Completed'];
+                        if (!empty($editAppt['status']) && !in_array($editAppt['status'], $__sts, true)) { array_unshift($__sts, $editAppt['status']); }
+                        foreach ($__sts as $st): ?>
                             <option value="<?= $st ?>" <?= ($editAppt['status'] ?? '') === $st ? 'selected' : '' ?>><?= $st ?></option>
                         <?php endforeach; ?>
                     </select>
@@ -232,7 +256,7 @@ if ($action === 'edit' && !empty($editApptId)) {
                 <label class="block font-bold text-slate-700 mb-1">Attending Physician <span class="text-red-500">*</span></label>
                 <select name="doctor_id" required class="w-full bg-surface-container-low px-3 py-2 rounded-xl border border-outline-variant/40 focus:border-primary focus:bg-white focus:outline-none font-medium">
                     <?php foreach ($doctorsList as $doc): ?>
-                        <option value="<?= htmlspecialchars($doc['id'] ?? '') ?>" <?= ($currentDoctor['id'] ?? '') === ($doc['id'] ?? '') ? 'selected' : '' ?>>
+                        <option value="<?= htmlspecialchars($doc['id'] ?? '') ?>" <?= (($prefillDoctor !== '' ? $prefillDoctor : ($currentDoctor['id'] ?? '')) === ($doc['id'] ?? '')) ? 'selected' : '' ?>>
                             <?= htmlspecialchars($doc['name'] ?? 'Doctor') ?> - <?= htmlspecialchars($doc['specialty'] ?? 'General') ?>
                         </option>
                     <?php endforeach; ?>
@@ -242,12 +266,13 @@ if ($action === 'edit' && !empty($editApptId)) {
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">Appointment Date <span class="text-red-500">*</span></label>
-                    <input type="date" name="appointment_date" value="<?= date('Y-m-d') ?>" min="<?= date('Y-m-d') ?>" required class="w-full bg-surface-container-low px-3 py-2 rounded-xl border border-outline-variant/40 focus:border-primary focus:bg-white focus:outline-none font-medium">
+                    <input type="date" name="appointment_date" value="<?= htmlspecialchars($prefillDate) ?>" min="<?= date('Y-m-d') ?>" required class="w-full bg-surface-container-low px-3 py-2 rounded-xl border border-outline-variant/40 focus:border-primary focus:bg-white focus:outline-none font-medium">
                 </div>
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">Time Slot <span class="text-red-500">*</span></label>
                     <select name="time" required class="w-full bg-surface-container-low px-3 py-2 rounded-xl border border-outline-variant/40 focus:border-primary focus:bg-white focus:outline-none font-medium">
-                        <?php foreach (\ClinicFlow\Services\AppointmentService::timeChoices() as $__t): ?><option value="<?= $__t ?>"<?= $__t === \ClinicFlow\Services\AppointmentService::nextFreeChoice() ? ' selected' : '' ?>><?= $__t ?></option><?php endforeach; ?>
+                        <?php $__bookChoices = \ClinicFlow\Services\AppointmentService::timeChoices(); if (!in_array($prefillTime, $__bookChoices, true)) { $__bookChoices[] = $prefillTime; }
+                        foreach ($__bookChoices as $__t): ?><option value="<?= $__t ?>"<?= $__t === $prefillTime ? ' selected' : '' ?>><?= $__t ?></option><?php endforeach; ?>
                     </select>
                 </div>
             </div>
@@ -255,14 +280,29 @@ if ($action === 'edit' && !empty($editApptId)) {
             <div>
                 <label class="block font-bold text-slate-700 mb-1">Visit Type <span class="text-red-500">*</span></label>
                 <select name="type" required class="w-full bg-surface-container-low px-3 py-2 rounded-xl border border-outline-variant/40 focus:border-primary focus:bg-white focus:outline-none font-medium">
-                    <option value="Consultation">Consultation</option>
-                    <option value="Follow-up">Follow-up</option>
-                    <option value="Routine Check">Routine Check</option>
-                    <option value="Urgent Care">Urgent Care</option>
-                    <option value="Lab Results">Lab Results</option>
-                    <option value="Physical Exam">Physical Exam</option>
+                    <?php foreach ($activeTypes as $vt): ?>
+                        <option value="<?= htmlspecialchars($vt['name']) ?>"><?= htmlspecialchars($vt['name']) ?> (<?= (int) $vt['duration_minutes'] ?> min)</option>
+                    <?php endforeach; ?>
                 </select>
             </div>
+
+            <fieldset class="grid grid-cols-2 gap-3 border border-outline-variant/30 rounded-xl p-3">
+                <legend class="px-1 font-bold text-slate-700">Repeat (optional)</legend>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1" for="repeat">Repeat</label>
+                    <select name="repeat" id="repeat" class="w-full bg-surface-container-low px-3 py-2 rounded-xl border border-outline-variant/40 focus:border-primary focus:bg-white focus:outline-none font-medium">
+                        <option value="none">Does not repeat</option>
+                        <option value="weekly">Every week</option>
+                        <option value="fortnightly">Every 2 weeks</option>
+                        <option value="monthly">Every month</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1" for="repeat_count">Appointments in all</label>
+                    <input type="number" name="repeat_count" id="repeat_count" min="2" max="26" value="4" class="w-full bg-surface-container-low px-3 py-2 rounded-xl border border-outline-variant/40 focus:border-primary focus:bg-white focus:outline-none font-medium">
+                </div>
+                <p class="col-span-2 text-[11px] text-slate-500">Counts this one. Any day the clinician is already booked or unavailable is skipped, and you are told which.</p>
+            </fieldset>
 
             <div>
                 <label class="block font-bold text-slate-700 mb-1">Clinical / Booking Notes</label>
@@ -278,6 +318,9 @@ if ($action === 'edit' && !empty($editApptId)) {
 </div>
 <?php endif; ?>
 
+<?php if ($view !== 'list'): ?>
+    <?php include __DIR__ . '/includes/appointment_calendar.php'; ?>
+<?php else: ?>
 <!-- Navigation Tabs: Active vs Completed -->
 <div class="flex flex-wrap items-center gap-2 mb-4 border-b border-outline-variant/30 pb-2">
     <a href="appointment.php?tab=active" class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 <?= $tab === 'active' ? 'bg-primary text-white shadow-xs' : 'bg-surface-container-low text-slate-600 hover:bg-surface-container' ?>">
@@ -331,6 +374,7 @@ if ($action === 'edit' && !empty($editApptId)) {
                             <span class="px-2.5 py-0.5 rounded-md bg-slate-100 font-semibold text-[11px]">
                                 <?= htmlspecialchars($a['type'] ?? 'Consultation') ?>
                             </span>
+                            <?php if (!empty($a['series_id'])): ?><span class="ml-1 inline-flex items-center gap-0.5 text-[10px] font-semibold text-slate-500"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">event_repeat</span>Repeats</span><?php endif; ?>
                         </td>
                         <td class="py-3 px-3">
                             <?php
@@ -340,6 +384,7 @@ if ($action === 'edit' && !empty($editApptId)) {
                                 'In Progress' => 'bg-blue-100 text-blue-800',
                                 'Waiting' => 'bg-amber-100 text-amber-800',
                                 'Completed' => 'bg-slate-100 text-slate-700',
+                                'Missed', 'Cancelled' => 'bg-red-50 text-red-700',
                                 default => 'bg-indigo-50 text-indigo-700'
                             };
                             ?>
@@ -362,10 +407,20 @@ if ($action === 'edit' && !empty($editApptId)) {
                                 <form action="actions/appointment_cancel.php" method="POST" class="inline" data-nx-confirm="Cancel this appointment? It stays in the record, marked as cancelled.">
                                     <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
                                     <input type="hidden" name="appointment_id" value="<?= htmlspecialchars($a['id'] ?? '') ?>">
-                                    <button type="submit" class="p-1 text-slate-500 hover:text-amber-600 rounded-lg hover:bg-slate-100 transition" title="Cancel Appointment">
+                                    <button type="submit" class="p-1 text-slate-500 hover:text-amber-600 rounded-lg hover:bg-slate-100 transition" title="<?= !empty($a['series_id']) ? 'Cancel this one only' : 'Cancel Appointment' ?>" aria-label="<?= !empty($a['series_id']) ? 'Cancel this one only' : 'Cancel Appointment' ?>">
                                         <span class="material-symbols-outlined text-base">event_busy</span>
                                     </button>
                                 </form>
+                                <?php if (!empty($a['series_id'])): ?>
+                                <form action="actions/appointment_cancel.php" method="POST" class="inline" data-nx-confirm="Cancel this appointment and every later one in the repeat? They stay in the record, marked as cancelled.">
+                                    <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
+                                    <input type="hidden" name="appointment_id" value="<?= htmlspecialchars($a['id'] ?? '') ?>">
+                                    <input type="hidden" name="scope" value="rest">
+                                    <button type="submit" class="p-1 text-slate-500 hover:text-red-600 rounded-lg hover:bg-slate-100 transition" title="Cancel this and all later in the series" aria-label="Cancel this and all later in the series">
+                                        <span class="material-symbols-outlined text-base">event_repeat</span>
+                                    </button>
+                                </form>
+                                <?php endif; ?>
                                 <?php endif; ?>
                                 <?php if ($nxCanDeleteAppt): ?>
                                 <form action="actions/appointment_delete.php" method="POST" class="inline" data-nx-confirm="Delete this appointment permanently? Use Cancel to keep it in the record.">
@@ -385,6 +440,7 @@ if ($action === 'edit' && !empty($editApptId)) {
     </div>
     <?= renderPagination($totalAppts, $currentPage, $limit, 'appointment.php', ['tab' => $tab]) ?>
 </div>
+<?php endif; ?>
 
 
 <script nonce="<?= nxCspNonce() ?>">

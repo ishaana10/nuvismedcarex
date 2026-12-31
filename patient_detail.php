@@ -71,6 +71,13 @@ foreach ($pastVisits as &$__pv) {
     unset($__pv['vitals']);
 }
 unset($__pv);
+// Addenda (decrypted here) and who may add one
+$visitAddenda = [];
+$nxEncounterSvc = new \ClinicFlow\Services\EncounterService($pdo);
+foreach ($pastVisits as $__pvRow) {
+    $visitAddenda[$__pvRow['id']] = $nxEncounterSvc->getAddenda($__pvRow['id'], $currentTenantId);
+}
+$canAddAddendum = nxIsClinician() && nxCan('encounters', 'edit');
 $__cur = function_exists('nxCurrencySymbol') ? nxCurrencySymbol() : '$';
 
 $totalPastVisitsCount = count($pastVisits);
@@ -343,6 +350,8 @@ $clinicSettings = $settings;
             <?php endif; ?>
         </div>
 
+        <?php include __DIR__ . '/includes/patient_letters_card.php'; ?>
+
         <!-- Past Encounters -->
         <?php
         $__hist = array_values(array_filter(array_slice($pastVisits, 0, 8), fn($r) => !empty($r['vitals_view'])));
@@ -415,6 +424,44 @@ $clinicSettings = $settings;
                                 <span class="text-[11px] text-outline font-medium"><?= htmlspecialchars($pv['visit_date']) ?></span>
                             </div>
                             <p class="text-xs text-on-surface-variant mb-2"><?= htmlspecialchars($pv['summary']) ?></p>
+                            <p class="text-[11px] text-slate-600 mb-2 flex items-center gap-1">
+                                <span class="material-symbols-outlined text-sm text-emerald-700" aria-hidden="true">lock</span>
+                                <?php if (!empty($pv['signed_at'])): ?>
+                                    Signed by <strong><?= htmlspecialchars($pv['signed_by_name'] ?: $pv['doctor_name']) ?></strong>, <?= htmlspecialchars(date('j M Y, g:i a', strtotime($pv['signed_at']))) ?>. Locked.
+                                <?php else: ?>
+                                    Finalised and locked.
+                                <?php endif; ?>
+                            </p>
+                            <?php $pvAddenda = $visitAddenda[$pv['id']] ?? []; ?>
+                            <?php if ($pvAddenda || $canAddAddendum): ?>
+                            <div class="mb-2 rounded-lg border border-slate-200 bg-white p-3 text-xs">
+                                <?php if ($pvAddenda): ?>
+                                    <h4 class="font-bold text-slate-700 mb-1.5">Addenda</h4>
+                                    <ul class="space-y-2">
+                                        <?php foreach ($pvAddenda as $ad): ?>
+                                            <li class="border-l-2 border-primary/40 pl-2.5">
+                                                <p class="whitespace-pre-line text-slate-800"><?= htmlspecialchars($ad['body']) ?></p>
+                                                <p class="text-[10px] text-slate-500 mt-0.5"><?= htmlspecialchars($ad['author_name']) ?>, <?= htmlspecialchars(date('j M Y, g:i a', strtotime($ad['created_at']))) ?></p>
+                                            </li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                <?php endif; ?>
+                                <?php if ($canAddAddendum): ?>
+                                    <details class="<?= $pvAddenda ? 'mt-2 pt-2 border-t border-slate-100' : '' ?>">
+                                        <summary class="cursor-pointer font-semibold text-primary">Add an addendum</summary>
+                                        <form action="actions/visit_addendum_save.php" method="POST" class="mt-2 space-y-2">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken()) ?>">
+                                            <input type="hidden" name="patient_id" value="<?= htmlspecialchars($patientId) ?>">
+                                            <input type="hidden" name="past_visit_id" value="<?= htmlspecialchars($pv['id']) ?>">
+                                            <label for="addendum-<?= htmlspecialchars($pv['id']) ?>" class="block font-semibold text-slate-700">Addendum text</label>
+                                            <textarea id="addendum-<?= htmlspecialchars($pv['id']) ?>" name="addendum" rows="3" maxlength="5000" required class="form-textarea w-full"></textarea>
+                                            <p class="text-[10px] text-slate-500">Dated and signed with your name. The original visit stays as it was, and an addendum cannot be removed later.</p>
+                                            <button type="submit" class="btn-secondary text-xs py-1.5 px-3">Save addendum</button>
+                                        </form>
+                                    </details>
+                                <?php endif; ?>
+                            </div>
+                            <?php endif; ?>
                             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-outline pt-2 border-t border-outline-variant/20">
                                 <span>Attending: <strong class="text-slate-700"><?= htmlspecialchars($pv['doctor_name']) ?></strong></span>
                                 <div class="flex items-center gap-2">

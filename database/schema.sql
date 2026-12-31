@@ -104,6 +104,8 @@ CREATE TABLE IF NOT EXISTS patients (
     clinical_notes TEXT,
     avatar TEXT,
     initials VARCHAR(10),
+    referral_source_id VARCHAR(50) NULL,
+    referral_contact_id VARCHAR(50) NULL,
     registration_date DATE NOT NULL,
     is_active TINYINT(1) DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -387,6 +389,74 @@ CREATE TABLE IF NOT EXISTS medical_certificates (
 
 CREATE INDEX idx_medcert_tenant_patient ON medical_certificates(tenant_id, patient_id);
 
+-- Contacts directory (referrers, specialists, hospitals, labs, employers)
+CREATE TABLE IF NOT EXISTS contacts (
+    id VARCHAR(50) PRIMARY KEY,
+    tenant_id VARCHAR(50) NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    type VARCHAR(40) NOT NULL DEFAULT 'Other',
+    organisation VARCHAR(255) NULL,
+    phone VARCHAR(60) NULL,
+    email VARCHAR(255) NULL,
+    address TEXT NULL,
+    notes TEXT NULL,
+    is_archived TINYINT(1) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_contacts_tenant ON contacts(tenant_id, is_archived, name);
+
+-- How patients heard about the clinic (clinic-managed list)
+CREATE TABLE IF NOT EXISTS referral_sources (
+    id VARCHAR(50) PRIMARY KEY,
+    tenant_id VARCHAR(50) NOT NULL,
+    name VARCHAR(120) NOT NULL,
+    sort_order INT NOT NULL DEFAULT 0,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_refsrc_tenant ON referral_sources(tenant_id, sort_order);
+
+-- Clinic letter templates with {{merge}} fields
+CREATE TABLE IF NOT EXISTS letter_templates (
+    id VARCHAR(50) PRIMARY KEY,
+    tenant_id VARCHAR(50) NOT NULL,
+    name VARCHAR(160) NOT NULL,
+    subject VARCHAR(255) NULL,
+    body TEXT NOT NULL,
+    sort_order INT NOT NULL DEFAULT 0,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_lettpl_tenant ON letter_templates(tenant_id, sort_order);
+
+-- Letters written from a patient's chart
+CREATE TABLE IF NOT EXISTS letters (
+    id VARCHAR(50) PRIMARY KEY,
+    tenant_id VARCHAR(50) NOT NULL,
+    patient_id VARCHAR(50) NOT NULL,
+    template_id VARCHAR(50) NULL,
+    contact_id VARCHAR(50) NULL,
+    subject VARCHAR(255) NULL,
+    body TEXT NOT NULL,
+    doctor_id VARCHAR(50) NULL,
+    doctor_name VARCHAR(255) NULL,
+    emailed_at DATETIME NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE,
+    FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_letters_tenant_patient ON letters(tenant_id, patient_id);
+
 CREATE TABLE IF NOT EXISTS lab_orders (
     id VARCHAR(50) PRIMARY KEY,
     tenant_id VARCHAR(50) NOT NULL,
@@ -667,3 +737,23 @@ CREATE TABLE IF NOT EXISTS monitoring_incidents (
     resolved_at DATETIME NULL
 );
 CREATE INDEX idx_mon_key ON monitoring_incidents(incident_key, status);
+
+-- Data import batches: who imported what, when, and the rows that were skipped (added 2026-12-31)
+CREATE TABLE IF NOT EXISTS import_batches (
+    id VARCHAR(50) PRIMARY KEY,
+    tenant_id VARCHAR(50) NOT NULL,
+    kind VARCHAR(30) NOT NULL DEFAULT 'patients',
+    filename VARCHAR(255) NULL,
+    user_id VARCHAR(50) NULL,
+    user_name VARCHAR(100) NULL,
+    mode VARCHAR(10) NOT NULL DEFAULT 'skip',
+    total_rows INT NOT NULL DEFAULT 0,
+    created_count INT NOT NULL DEFAULT 0,
+    updated_count INT NOT NULL DEFAULT 0,
+    skipped_count INT NOT NULL DEFAULT 0,
+    skipped_rows MEDIUMTEXT NULL,
+    headers TEXT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);
+CREATE INDEX idx_import_batches_tenant ON import_batches(tenant_id, created_at);

@@ -663,7 +663,7 @@ function openLocationModal(data) {
                     </thead>
                     <tbody class="divide-y divide-outline-variant/20">
                         <?php if (empty($tenantInvoices)): ?>
-                            <tr><td colspan="6" class="px-3 py-8 text-center text-slate-400">No invoices yet. Invoices issued in NuvisERPX will appear here.</td></tr>
+                            <tr><td colspan="6" class="px-3 py-8 text-center text-slate-400">No invoices yet. Your invoices appear here as soon as they are issued, and each one is also emailed to your billing contact.</td></tr>
                         <?php endif; ?>
                         <?php
                         $invChip = ['paid'=>'bg-emerald-100 text-emerald-800','issued'=>'bg-blue-100 text-blue-800','sent'=>'bg-indigo-100 text-indigo-800','partially_paid'=>'bg-amber-100 text-amber-800','overdue'=>'bg-rose-100 text-rose-800','void'=>'bg-slate-200 text-slate-600','draft'=>'bg-slate-100 text-slate-600'];
@@ -699,7 +699,7 @@ function openLocationModal(data) {
                             <strong class="text-sm">Bank transfer</strong>
                             <dl>
                                 <?php foreach ([['Bank', $payDetails['bank_name']], ['Account name', $payDetails['bank_account_name']], ['Account number', $payDetails['bank_account_no']], ['Branch', $payDetails['bank_branch']]] as [$k, $v]): if ($v === '') continue; ?>
-                                    <dt><?= htmlspecialchars($k) ?></dt><dd><?= htmlspecialchars($v) ?></dd>
+                                    <dt><?= htmlspecialchars($k) ?></dt><dd><?= htmlspecialchars($v) ?><?php if ($k === 'Account number'): ?><button type="button" class="nx-copy" data-nx-copy="<?= htmlspecialchars($v) ?>" aria-label="Copy account number"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">content_copy</span>Copy</button><?php endif; ?></dd>
                                 <?php endforeach; ?>
                             </dl>
                         </div>
@@ -708,20 +708,20 @@ function openLocationModal(data) {
                         <div>
                             <strong class="text-sm">M-PAiSA</strong>
                             <dl>
-                                <dt>Number or merchant code</dt><dd><?= htmlspecialchars($payDetails['mpaisa_number']) ?></dd>
+                                <dt>Number or merchant code</dt><dd><?= htmlspecialchars($payDetails['mpaisa_number']) ?><button type="button" class="nx-copy" data-nx-copy="<?= htmlspecialchars($payDetails['mpaisa_number']) ?>" aria-label="Copy M-PAiSA number"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">content_copy</span>Copy</button></dd>
                                 <?php if ($payDetails['mpaisa_name'] !== ''): ?><dt>Account name</dt><dd><?= htmlspecialchars($payDetails['mpaisa_name']) ?></dd><?php endif; ?>
                             </dl>
                         </div>
                     <?php endif; ?>
                 </div>
-                <p class="text-[11px] text-slate-500 mt-2">Use your invoice number as the payment reference. <?= htmlspecialchars($payDetails['instructions']) ?></p>
+                <p class="text-[12px] text-slate-600 mt-2">Use your invoice number as the payment reference<?php if ($payableInvoices): $pi0 = $payableInvoices[0]; ?>: <strong class="font-mono"><?= htmlspecialchars((string) $pi0['invoice_number']) ?></strong><button type="button" class="nx-copy" data-nx-copy="<?= htmlspecialchars((string) $pi0['invoice_number']) ?>" aria-label="Copy invoice number"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">content_copy</span>Copy</button> &middot; amount owing <strong><?= htmlspecialchars($pi0['currency']) ?> $<?= number_format((float)$pi0['amount'] - (float)$pi0['paid_amount'], 2) ?></strong><?php endif; ?>. <?= htmlspecialchars($payDetails['instructions']) ?></p>
             <?php endif; ?>
 
             <?php if ($payableInvoices && nxCan('settings', 'edit')): ?>
                 <form action="actions/payment_claim.php" method="POST" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30">
                     <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
                     <div class="sm:col-span-2 font-bold text-sm text-on-surface">I have paid an invoice</div>
-                    <div><label class="form-label">Invoice</label><select name="invoice_id" class="form-select"><?php foreach ($payableInvoices as $pi): ?><option value="<?= htmlspecialchars($pi['id']) ?>"><?= htmlspecialchars($pi['invoice_number'] ?: ('#' . substr($pi['id'], 0, 8))) ?> - <?= htmlspecialchars($pi['currency']) ?> $<?= number_format((float)$pi['amount'] - (float)$pi['paid_amount'], 2) ?> owing</option><?php endforeach; ?></select></div>
+                    <div><label class="form-label">Invoice</label><select name="invoice_id" class="form-select" data-nx-fill="amount"><?php foreach ($payableInvoices as $pi): ?><option value="<?= htmlspecialchars($pi['id']) ?>" data-fill="<?= htmlspecialchars(number_format((float)$pi['amount'] - (float)$pi['paid_amount'], 2, '.', '')) ?>"><?= htmlspecialchars($pi['invoice_number'] ?: ('#' . substr($pi['id'], 0, 8))) ?> - <?= htmlspecialchars($pi['currency']) ?> $<?= number_format((float)$pi['amount'] - (float)$pi['paid_amount'], 2) ?> owing</option><?php endforeach; ?></select></div>
                     <div><label class="form-label">Paid by</label><select name="method" class="form-select"><option value="bank">Bank transfer</option><option value="mpaisa">M-PAiSA</option></select></div>
                     <div><label class="form-label">Transaction reference</label><input type="text" name="reference" class="form-input" maxlength="60" required placeholder="From your bank or M-PAiSA receipt"></div>
                     <div><label class="form-label">Amount paid</label><input type="number" name="amount" step="0.01" min="0.01" class="form-input" required value="<?= htmlspecialchars(number_format((float)$payableInvoices[0]['amount'] - (float)$payableInvoices[0]['paid_amount'], 2, '.', '')) ?>"></div>
@@ -785,7 +785,7 @@ function openLocationModal(data) {
                     </tbody>
                 </table>
             </div>
-            <p class="text-[11px] text-slate-400 mt-2">Payments are recorded by the Nuvis team. If something looks off, use the Wish board or contact support.</p>
+            <p class="text-[11px] text-slate-400 mt-2">Payments appear here once the Nuvis team confirms them. If something looks off, email info@nuvistechnologies.com.fj.</p>
         </div>
     </div>
 </div>

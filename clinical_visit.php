@@ -144,6 +144,38 @@ if (empty($patientId)) {
         </button>
     </div>
 
+    <?php
+    // Open encounters more than a day old: visits nobody has finished and signed.
+    $unsignedOpen = [];
+    if (nxIsClinician()) {
+        try {
+            $unsignedOpen = (new \ClinicFlow\Services\EncounterService($pdo))->unsignedVisits($currentTenantId);
+        } catch (\Throwable $e) {
+            error_log('[clinical_visit] unsigned visits: ' . $e->getMessage());
+        }
+    }
+    if ($unsignedOpen): ?>
+    <section class="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4" aria-labelledby="unsigned-visits-title">
+        <h2 id="unsigned-visits-title" class="flex items-center gap-2 text-sm font-bold text-amber-900">
+            <span class="material-symbols-outlined text-base" aria-hidden="true">draw</span>
+            <span>Unsigned visits (<?= count($unsignedOpen) ?>)</span>
+        </h2>
+        <p class="text-xs text-amber-900/80 mt-0.5">These encounters have been open for more than a day. Finish and sign them so the record is complete.</p>
+        <ul class="mt-2 divide-y divide-amber-200/70 text-xs">
+            <?php foreach (array_slice($unsignedOpen, 0, 5) as $uv): ?>
+                <li class="py-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <span><strong><?= htmlspecialchars($uv['patient_name']) ?></strong>
+                        <span class="text-amber-900/70">with <?= htmlspecialchars($uv['doctor_name']) ?>, opened <?= htmlspecialchars(date('j M, g:i a', strtotime($uv['created_at']))) ?></span></span>
+                    <a href="clinical_visit.php?patient_id=<?= urlencode($uv['patient_id']) ?>" class="font-semibold text-amber-900 underline">Open visit</a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+        <?php if (count($unsignedOpen) > 5): ?>
+            <p class="text-[11px] text-amber-900/80 mt-1.5">and <?= count($unsignedOpen) - 5 ?> more in the queue below.</p>
+        <?php endif; ?>
+    </section>
+    <?php endif; ?>
+
     <!-- Search Bar -->
     <div class="card-container mb-6 flex flex-col md:flex-row gap-4 justify-between items-center">
         <form action="clinical_visit.php" method="GET" class="relative w-full md:w-96">
@@ -342,6 +374,27 @@ if (empty($visitId)) {
     $visitId = 'visit-' . date('Ymd') . '-' . substr(md5($patientId . time()), 0, 6);
 }
 
+// Signed (finalised) visits are read-only: see EncounterService::isVisitSigned.
+// The server refuses edits too; this only decides what the page shows.
+$visitLocked = false;
+$signedVisit = null;
+try {
+    $svStmt = $pdo->prepare("SELECT * FROM past_visits WHERE tenant_id = ? AND patient_id = ? AND visit_id = ? ORDER BY created_at DESC LIMIT 1");
+    $svStmt->execute([$currentTenantId, $patientId, $visitId]);
+    $signedVisit = $svStmt->fetch() ?: null;
+    $visitLocked = $signedVisit !== null;
+} catch (\Throwable $e) {
+    error_log('[clinical_visit] signed-visit check: ' . $e->getMessage());
+}
+
+// The clinic's note templates for the "Use a template" picker
+$noteTemplateList = [];
+if (!$visitLocked && \ClinicFlow\Services\NoteTemplates::isAvailable($pdo)) {
+    $noteTplSvc = new \ClinicFlow\Services\NoteTemplates($pdo, $currentTenantId);
+    $noteTplSvc->ensureStarters();
+    $noteTemplateList = $noteTplSvc->all(true);
+}
+
 // Fetch active inventory items for invoice line items
 $inventoryStmt = $pdo->prepare("SELECT id, name, sku, current_stock, unit_price, tax_code FROM inventory WHERE tenant_id = ? AND is_active = 1 ORDER BY name ASC");
 $inventoryStmt->execute([$currentTenantId]);
@@ -400,6 +453,26 @@ $nxMic = function (string $targetId, string $label) use ($voiceOn): string {
         . '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">mic</span><span data-voice-label>Dictate</span></button>';
 };
 $assessmentCodes = json_decode($soap['assessment_codes'] ?? '[]', true) ?: [];
+
+// A signed visit shows what was signed, not the patient's latest working note.
+if ($visitLocked) {
+    $readSigned = static function ($raw): array {
+        if ($raw === null || $raw === '') return [];
+        $d = json_decode((string) \ClinicFlow\Utils\Encryption::decrypt((string) $raw), true);
+        return is_array($d) ? $d : [];
+    };
+    $signedSoap = $readSigned($signedVisit['soap_notes'] ?? null);
+    if ($signedSoap) {
+        $soap['subjective'] = (string) ($signedSoap['subjective'] ?? '');
+        $soap['objective'] = (string) ($signedSoap['objective'] ?? '');
+        $soap['plan'] = (string) ($signedSoap['plan'] ?? '');
+        $assessmentCodes = [['code' => (string) ($signedSoap['icd_code'] ?? '')]];
+    }
+    $signedVitals = $readSigned($signedVisit['vitals'] ?? null);
+    if ($signedVitals) {
+        $vitals = array_merge($vitals, array_intersect_key($signedVitals, $vitals));
+    }
+}
 
 // Fetch Lab Orders for Patient
 $labOrderService = \ClinicFlow\Shared\Container::getInstance()->get(\ClinicFlow\Services\LabOrderService::class);
@@ -463,13 +536,34 @@ include __DIR__ . '/includes/header.php';
                 <span class="material-symbols-outlined text-base">print</span>
                 <span>Print Prescription</span>
             </a>
+            <?php if (!$visitLocked): ?>
             <button type="button" data-on-click="document.getElementById('finalizeModal').classList.remove('hidden')" class="btn-primary text-xs py-2 px-4">
                 <span class="material-symbols-outlined text-base">check_circle</span>
                 <span>Finish Visit / Invoice</span>
             </button>
+            <?php endif; ?>
         </div>
     </div>
 </div>
+
+<?php if ($visitLocked): ?>
+<div class="mb-4 flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900" role="status">
+    <span class="material-symbols-outlined text-base" aria-hidden="true">lock</span>
+    <div>
+        <p class="font-bold">This visit is signed and cannot be changed.</p>
+        <p class="mt-0.5">
+            <?php if (!empty($signedVisit['signed_at'])): ?>
+                Signed by <strong><?= htmlspecialchars($signedVisit['signed_by_name'] ?: $signedVisit['doctor_name']) ?></strong>
+                on <?= htmlspecialchars(date('j M Y, g:i a', strtotime($signedVisit['signed_at']))) ?>.
+            <?php else: ?>
+                Finalised by <strong><?= htmlspecialchars($signedVisit['doctor_name']) ?></strong> on <?= htmlspecialchars($signedVisit['visit_date']) ?>.
+            <?php endif; ?>
+            To add something, use an addendum on the
+            <a href="patient_detail.php?id=<?= urlencode($patient['id']) ?>" class="underline font-semibold">patient record</a>.
+        </p>
+    </div>
+</div>
+<?php endif; ?>
 
 <form action="actions/encounter_save.php" method="POST" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
@@ -478,8 +572,9 @@ include __DIR__ . '/includes/header.php';
     <input type="hidden" name="appointment_id" value="<?= htmlspecialchars($appointmentId ?? '') ?>">
     <input type="hidden" name="action" value="save">
 
-    <!-- Left Column (2 Cols): Vitals & SOAP Notes -->
-    <div class="lg:col-span-2 space-y-6">
+    <!-- Left Column (2 Cols): Vitals & SOAP Notes. A signed visit disables every field in here. -->
+    <fieldset class="lg:col-span-2 space-y-6 nx-record-fieldset" <?= $visitLocked ? 'disabled' : '' ?>>
+        <legend class="sr-only">Vitals and SOAP notes<?= $visitLocked ? ' (signed, read only)' : '' ?></legend>
 
         <?php $__vu = \ClinicFlow\Services\VitalsUnits::spec(\ClinicFlow\Services\VitalsUnits::current()); ?>
         <!-- Vitals Summary Bar (Grid Layout for Extended Metrics) -->
@@ -563,6 +658,28 @@ include __DIR__ . '/includes/header.php';
             </h2>
 
             <div class="text-xs space-y-4">
+                <?php if ($noteTemplateList): ?>
+                <div class="flex flex-wrap items-end gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="flex-1 min-w-[12rem]">
+                        <label for="note_template_picker" class="block font-bold text-slate-700 mb-1">Use a template</label>
+                        <select id="note_template_picker" class="form-select w-full">
+                            <option value="">Choose a template</option>
+                            <?php foreach ($noteTemplateList as $nt): ?>
+                                <option value="<?= htmlspecialchars($nt['id']) ?>"
+                                        data-subjective="<?= htmlspecialchars((string) $nt['subjective']) ?>"
+                                        data-objective="<?= htmlspecialchars((string) $nt['objective']) ?>"
+                                        data-plan="<?= htmlspecialchars((string) $nt['plan']) ?>"
+                                        data-hints="<?= htmlspecialchars((string) $nt['assessment_hints']) ?>"><?= htmlspecialchars($nt['name'] . (($nt['appointment_type'] ?? '') !== '' ? ' (' . $nt['appointment_type'] . ')' : '')) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <button type="button" data-note-template-apply class="btn-secondary text-xs py-2 px-3">
+                        <span class="material-symbols-outlined text-base" aria-hidden="true">content_paste</span>
+                        <span>Use template</span>
+                    </button>
+                    <p class="w-full text-[10px] text-slate-500">Fills the boxes that are empty. If a box already has text, you are asked before it is replaced.</p>
+                </div>
+                <?php endif; ?>
                 <div>
                     <div class="flex items-center justify-between gap-2 mb-1">
                         <label for="soap_subjective" class="block font-bold text-slate-700">Subjective (Chief Complaint & History)</label>
@@ -585,6 +702,7 @@ include __DIR__ . '/includes/header.php';
                     <label class="block font-bold text-slate-700 mb-1">Encounter Number / Assessment ICD-10 Code</label>
                     <input type="text" name="icd_code" value="<?= htmlspecialchars($assessmentCodes[0]['code'] ?? ('ENC-' . date('Ymd') . '-' . sprintf('%04d', rand(1, 9999)))) ?>" placeholder="e.g. ENC-20260320-1042 or J01.90" class="w-full bg-surface-container-low px-3.5 py-2 rounded-xl border border-outline-variant/40 font-medium font-mono text-primary">
                     <p class="text-[10px] text-slate-500 mt-1">Generated automatically for new encounters. Doctors can enter custom encounter numbers or ICD-10 codes.</p>
+                    <p id="note_template_hint" class="hidden text-[11px] text-blue-800 bg-blue-50 border border-blue-100 rounded-lg px-2.5 py-1.5 mt-1.5" role="status"></p>
                 </div>
 
                 <div>
@@ -597,13 +715,15 @@ include __DIR__ . '/includes/header.php';
                 </div>
             </div>
 
+            <?php if (!$visitLocked): ?>
             <div class="pt-2 flex justify-end">
                 <button type="submit" class="px-5 py-2 bg-primary text-white text-xs font-semibold rounded-xl hover:bg-primary/90 transition shadow-xs">
                     Save Vitals & SOAP Notes
                 </button>
             </div>
+            <?php endif; ?>
         </div>
-    </div>
+    </fieldset>
 
     <!-- Right Column (1 Col): Prescriptions Section & History Tab -->
     <div class="space-y-6">
@@ -634,6 +754,7 @@ include __DIR__ . '/includes/header.php';
                             <?php endif; ?>
                         </div>
 
+                        <?php if (!$visitLocked): ?>
                         <div class="flex items-center gap-1.5 shrink-0">
                             <button type="button" data-on-click='openEditRxModal(<?= htmlspecialchars(json_encode($rx), ENT_QUOTES, "UTF-8") ?>)' class="p-1 text-slate-600 hover:text-primary hover:bg-slate-200 rounded-md transition" title="Edit Medication">
                                 <span class="material-symbols-outlined text-base">edit</span>
@@ -642,16 +763,19 @@ include __DIR__ . '/includes/header.php';
                                 <span class="material-symbols-outlined text-base">delete</span>
                             </a>
                         </div>
+                        <?php endif; ?>
                     </div>
                 <?php endforeach; ?>
             </div>
 
+            <?php if (!$visitLocked): ?>
             <div class="pt-3 border-t border-outline-variant/20">
                 <button type="button" data-on-click="openAddRxModal()" class="w-full py-2.5 bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold rounded-xl shadow-md transition flex items-center justify-center gap-1.5">
                     <span class="material-symbols-outlined text-base">add</span>
                     <span>Add Medication Line</span>
                 </button>
             </div>
+            <?php endif; ?>
         </div>
 
         <!-- Lab & Diagnostic Orders Section -->
@@ -738,6 +862,7 @@ include __DIR__ . '/includes/header.php';
                                 <p class="text-[10px] text-slate-500 italic"><?= htmlspecialchars($hrx['instructions']) ?></p>
                             <?php endif; ?>
 
+                            <?php if (!$visitLocked): ?>
                             <div class="pt-1.5 border-t border-slate-200/60 flex items-center justify-between">
                                 <a href="actions/encounter_save.php?csrf_token=<?= urlencode(getCsrfToken()) ?>&action=copy_rx&rx_id=<?= htmlspecialchars($hrx['id']) ?>&patient_id=<?= htmlspecialchars($patient['id']) ?>&visit_id=<?= htmlspecialchars($visitId) ?>" class="text-[11px] font-bold text-primary hover:underline flex items-center gap-1">
                                     <span class="material-symbols-outlined text-sm">content_copy</span>
@@ -748,6 +873,7 @@ include __DIR__ . '/includes/header.php';
                                     <span class="material-symbols-outlined text-sm">delete</span>
                                 </a>
                             </div>
+                            <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
                 </div>

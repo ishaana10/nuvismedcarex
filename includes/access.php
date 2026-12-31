@@ -32,7 +32,10 @@ if (!function_exists('nxAccess')) {
         'admin'            => ['users', 'view'],
         'access'           => ['users', 'view'],
         'receipts'         => ['settings', 'view'],
+        'data'             => ['users', 'full'],   // import and export: clinic administrators only
         'developer'        => ['developer', 'view'],
+        'contacts'         => ['patients', 'view'],
+        'referral-sources' => ['patients', 'view'],
     ]);
 
     /**
@@ -52,14 +55,26 @@ if (!function_exists('nxAccess')) {
         'actions/patient_lookup.php'      => ['patients', 'view'],
         'actions/queue_update.php'        => ['appointments', 'edit'],
         'actions/appointment_arrive.php'  => ['appointments', 'edit'],
+        'actions/appointment_call.php'    => ['appointments', 'edit'],
+        'actions/doctor_block_save.php'   => ['appointments', 'edit'],
+        'actions/appointment_type_save.php' => ['settings', 'edit'],
         // Clinical
         'actions/encounter_save.php'      => ['encounters', 'edit', ['delete_rx' => 'full', 'create_invoice' => 'edit']],
         'actions/medical_certificate_save.php' => ['encounters', 'edit'],
         'actions/lab_order_save.php'      => ['encounters', 'edit'],
+        'actions/visit_addendum_save.php' => ['encounters', 'edit'],
         'print_prescription.php'          => ['encounters', 'view'],
         'print_medical_certificate.php'   => ['encounters', 'view'],
         'print_lab_order.php'             => ['encounters', 'view'],
         'actions/send_email.php'          => ['encounters', 'view'],
+        // Letters, contacts and referral sources
+        'actions/letter_save.php'         => ['encounters', 'edit'],
+        'actions/letter_email.php'        => ['encounters', 'edit'],
+        'print_letter.php'                => ['encounters', 'view'],
+        'actions/contact_save.php'        => ['patients', 'edit'],
+        'actions/referral_report_export.php' => ['patients', 'view'],
+        'actions/referral_source_save.php' => ['settings', 'edit'],
+        'actions/letter_template_save.php' => ['settings', 'edit'],
         // Billing
         'actions/billing_pay.php'         => ['billing', 'edit'],
         'actions/create_invoice.php'      => ['billing', 'edit'],
@@ -90,6 +105,7 @@ if (!function_exists('nxAccess')) {
         'actions/appearance_save.php' => ['settings', 'edit'],
         'actions/insurance_providers_save.php' => ['settings', 'edit'],
         'actions/consent_form_save.php'   => ['settings', 'edit'],
+        'actions/note_template_save.php'  => ['settings', 'edit'],
         'actions/consent_record_save.php' => ['encounters', 'edit', ['withdraw' => 'full']],
         'print_consent.php'               => ['encounters', 'view'],
         'actions/tax_save_settings.php'   => ['developer', 'full'],
@@ -112,6 +128,10 @@ if (!function_exists('nxAccess')) {
         'actions/plan_actions.php'        => ['developer', 'full'],
         'actions/payment_review.php'      => ['developer', 'full'],
         'actions/payment_claim.php'       => ['settings', 'edit'],
+        // Data import and export: clinic administrators only
+        'actions/data_import.php'         => ['users', 'full'],
+        'actions/data_import_skipped.php' => ['users', 'full'],
+        'actions/data_export.php'         => ['users', 'full'],
     ]);
 
     define('NX_LEVELS', ['view' => AccessControl::VIEW, 'edit' => AccessControl::EDIT, 'full' => AccessControl::FULL]);

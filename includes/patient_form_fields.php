@@ -61,6 +61,7 @@ if (!$pfIds) $pfIds = [['type' => '', 'number' => '']];
             <label class="<?= $lbl ?>">Residential Address</label>
             <input type="text" name="address" value="<?= $v('address') ?>" placeholder="Street Address, City, State, ZIP" class="<?= $inp ?>">
         </div>
+        <?php include __DIR__ . '/referral_field.php'; ?>
     </div>
 
     <!-- Identity documents -->
