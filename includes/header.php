@@ -44,7 +44,7 @@ $nxUserRole = $_SESSION['user_role'] ?? $_SESSION['role'] ?? 'Doctor';
 $nxMe = [];
 if (!empty($_SESSION['user_id'])) {
     try {
-        $meStmt = $pdo->prepare("SELECT name, specialty, avatar FROM doctors WHERE id = ? AND (tenant_id = ? OR tenant_id IS NULL)");
+        $meStmt = $pdo->prepare("SELECT name, specialty, avatar FROM doctors WHERE id = ? AND tenant_id = ?");
         $meStmt->execute([$_SESSION['user_id'], $currentTenantId]);
         $nxMe = $meStmt->fetch(PDO::FETCH_ASSOC) ?: [];
     } catch (\Throwable $e) {}

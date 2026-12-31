@@ -24,7 +24,7 @@ if (!preg_match('#^uploads/(signatures|stamps|avatars)/[A-Za-z0-9_.-]+\.(png|jpe
 $pdo = getDB();
 $tenantId = \ClinicFlow\Shared\TenantContext::getTenantId();
 $st = $pdo->prepare(
-    'SELECT 1 FROM doctors WHERE (tenant_id = ? OR tenant_id IS NULL)
+    'SELECT 1 FROM doctors WHERE tenant_id = ?
         AND (esignature = ? OR digital_stamp = ? OR avatar = ?) LIMIT 1'
 );
 $st->execute([$tenantId, $path, $path, $path]);

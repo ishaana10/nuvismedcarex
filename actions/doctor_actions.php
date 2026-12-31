@@ -37,13 +37,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verifyCsrfToken($_POST['csrf_token
 /** Load a staff account that belongs to the active clinic. */
 $loadUser = function (string $id) use ($pdo, $tenantIdCtx): ?array {
     if ($id === '') return null;
-    $st = $pdo->prepare("SELECT id, name, role, is_active FROM doctors WHERE id = ? AND (tenant_id = ? OR tenant_id IS NULL)");
+    $st = $pdo->prepare("SELECT id, name, role, is_active FROM doctors WHERE id = ? AND tenant_id = ?");
     $st->execute([$id, $tenantIdCtx]);
     return $st->fetch(PDO::FETCH_ASSOC) ?: null;
 };
 /** Would this change leave the clinic without an active administrator? */
 $isLastAdmin = function (string $id) use ($pdo, $tenantIdCtx): bool {
-    $st = $pdo->prepare("SELECT id, role FROM doctors WHERE (tenant_id = ? OR tenant_id IS NULL) AND is_active = 1");
+    $st = $pdo->prepare("SELECT id, role FROM doctors WHERE tenant_id = ? AND is_active = 1");
     $st->execute([$tenantIdCtx]);
     $admins = array_filter($st->fetchAll(PDO::FETCH_ASSOC), fn($u) => in_array(\ClinicFlow\Services\AccessControl::normaliseRole((string) $u['role']), ['Administrator', 'Developer'], true));
     return count($admins) === 1 && (string) reset($admins)['id'] === $id;
@@ -185,6 +185,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($action === 'save' || $action === 
             $passwordHash = password_hash($password, PASSWORD_DEFAULT);
         }
 
+        if ((string) $isActive === '1' && (new \ClinicFlow\Services\PlanService($pdo))->staffCapReached($tenantIdCtx, (string) $docId)) {
+            $bounce('Staff limit reached', 'Your plan has no room for another active staff account. Deactivate someone or ask to move to a bigger plan.');
+        }
         $updateStmt = $pdo->prepare("UPDATE doctors SET name = ?, specialty = ?, email = ?, password_hash = ?, role = ?, is_active = ?, color = ?, dot_color_class = ?, avatar = ?, prc_number = ?, ptr_number = ?, esignature = ?, digital_stamp = ? WHERE id = ? AND tenant_id = ?");
         $updateStmt->execute([$name, $specialty, $email, $passwordHash, $role, $isActive, $color, $dotColorClass, $avatar, $prcNumber, $ptrNumber, $esignature, $digitalStamp, $docId, $tenantIdCtx]);
 
@@ -205,18 +208,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($action === 'save' || $action === 
 
         $tenantId = \ClinicFlow\Shared\TenantContext::getTenantId();
         // The clinic's plan may cap how many staff accounts it can have.
-        try {
-            $planRow = $pdo->prepare("SELECT plan FROM tenants WHERE id = ?");
-            $planRow->execute([$tenantId]);
-            $cap = (new \ClinicFlow\Services\PlanService($pdo))->maxUsers((string) $planRow->fetchColumn());
-            if ($cap > 0 && (string) $isActive === '1') {
-                $cnt = $pdo->prepare("SELECT COUNT(*) FROM doctors WHERE tenant_id = ? AND is_active = 1");
-                $cnt->execute([$tenantId]);
-                if ((int) $cnt->fetchColumn() >= $cap) {
-                    $bounce('Staff limit reached', "Your plan allows {$cap} active staff accounts. Deactivate someone or ask to move to a bigger plan.");
-                }
-            }
-        } catch (\PDOException $e) {}
+        if ((string) $isActive === '1' && (new \ClinicFlow\Services\PlanService($pdo))->staffCapReached($tenantId)) {
+            $bounce('Staff limit reached', 'Your plan has no room for another active staff account. Deactivate someone or ask to move to a bigger plan.');
+        }
         $insertStmt = $pdo->prepare("INSERT INTO doctors (id, tenant_id, name, specialty, email, password_hash, role, is_active, color, dot_color_class, avatar, prc_number, ptr_number, esignature, digital_stamp) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
         $insertStmt->execute([$docId, $tenantId, $name, $specialty, $email, $passwordHash, $role, $isActive, $color, $dotColorClass, $avatar, $prcNumber, $ptrNumber, $esignature, $digitalStamp]);
 
@@ -235,6 +229,9 @@ if ($action === 'toggle_status') {
     if (!$target) $bounce('Account not found', 'That staff account belongs to another clinic or was removed.');
     if ($status === 0 && $userId === $selfId) $bounce('Not changed', "You can't deactivate your own account.");
     if ($status === 0 && $isLastAdmin((string) $userId)) $bounce('Not changed', 'This is the only active administrator. Make someone else an administrator first.');
+    if ($status === 1 && (new \ClinicFlow\Services\PlanService($pdo))->staffCapReached($tenantIdCtx, (string) $userId)) {
+        $bounce('Staff limit reached', 'Your plan has no room for another active staff account. Deactivate someone or ask to move to a bigger plan.');
+    }
     if (!empty($userId)) {
         $stmt = $pdo->prepare("UPDATE doctors SET is_active = ? WHERE id = ? AND tenant_id = ?");
         $stmt->execute([$status, $userId, $tenantIdCtx]);

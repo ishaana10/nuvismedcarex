@@ -20,6 +20,19 @@ final class TenantLeakGuardTest extends TestCase
             'a clinic administrator must not be able to edit plan, price, status or any clinic record');
     }
 
+    /** Rows with no clinic must never be treated as "shared": an `OR tenant_id IS NULL` lets every clinic read or change them. */
+    public function testNoQueryTreatsClinicLessRowsAsShared(): void
+    {
+        $bad = [];
+        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->root(), \FilesystemIterator::SKIP_DOTS));
+        foreach ($it as $f) {
+            $path = $f->getPathname();
+            if (substr($path, -4) !== '.php' || preg_match('#/(vendor|tests|database|node_modules|\.git)/|/bin/preflight\.php$#', $path)) continue;
+            if (preg_match('/tenant_id\s+IS\s+NULL/i', (string) file_get_contents($path))) $bad[] = substr($path, strlen($this->root()) + 1);
+        }
+        $this->assertSame([], $bad, 'these files let a clinic reach rows that belong to no clinic');
+    }
+
     public function testLabCatalogOfOneClinicIsNotSeenByAnother(): void
     {
         $pdo = new PDO('sqlite::memory:');
