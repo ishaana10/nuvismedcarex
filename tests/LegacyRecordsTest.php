@@ -156,6 +156,21 @@ final class LegacyRecordsTest extends TestCase
         $this->assertNull(LegacyRecordService::uploadErrorText(UPLOAD_ERR_OK, 'scan.png'));
     }
 
+    public function testDoctorsCanOpenTheRecordsFromTheChart(): void
+    {
+        $root = dirname(__DIR__);
+        $chart = (string) file_get_contents($root . '/patient_detail.php');
+        $this->assertStringContainsString("includes/patient_legacy_records.php", $chart, 'the chart shows an Old records card');
+        // the list is loaded for anyone who may view documents, not only for people who may upload
+        $this->assertMatchesRegularExpression("/nxCan\('documents', 'view'\)\)\s*\{\s*try\s*\{\s*\\\$lrFiles\s*=/s", $chart);
+        $card = (string) file_get_contents($root . '/includes/patient_legacy_records.php');
+        $this->assertStringContainsString("openDocumentViewer(", $card, 'View opens the existing document viewer');
+        $this->assertStringContainsString('actions/view_file.php?id=', $card);
+        $this->assertStringContainsString('download=1', $card);
+        $this->assertStringContainsString("nxCan('documents', 'view')", $card);
+        $this->assertStringContainsString('remote_error', $card, 'a failed cloud copy shows why');
+    }
+
     public function testActionIsGatedByTheModuleAndTheChartShowsTheButton(): void
     {
         $root = dirname(__DIR__);

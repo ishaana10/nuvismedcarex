@@ -10,6 +10,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/security.php';
 
 use ClinicFlow\Services\Cloud\Cloud;
+use ClinicFlow\Services\Cloud\CloudConfig;
 use ClinicFlow\Services\FileUploadService;
 use ClinicFlow\Services\LegacyRecordService;
 use ClinicFlow\Services\PlanService;
@@ -107,6 +108,12 @@ if ($saved > 0) {
     if ($after < $before) { $msg .= ', ' . $fmt($before) . ' made ' . $fmt($after); }
     $msg .= '.';
     if ($synced > 0) { $msg .= ' Copied to ' . (Cloud::labels()[$provider] ?? 'your cloud storage') . '.'; }
+    if ($synced === 0 && $failedCopy === 0) {
+        $cfg = CloudConfig::get();
+        $msg .= ($cfg['provider'] !== 'local' && !CloudConfig::isConnected($cfg['provider'], $cfg))
+            ? ' The cloud drive is not connected yet, so they are kept on this server only.'
+            : ' They are kept on this server.';
+    }
     if ($failedCopy > 0) { $msg .= " {$failedCopy} could not be copied to the cloud and stay safe on this server."; }
     if ($problems) { $msg .= ' Not saved: ' . implode(' ', $problems); }
     setToast('Old records uploaded', $msg, $failedCopy || $problems ? 'error' : 'success');
