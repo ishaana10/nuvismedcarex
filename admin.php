@@ -94,11 +94,11 @@ $distinctAuditActions = $distinctActionsStmt->fetchAll(PDO::FETCH_COLUMN);
 
 // Fetch total count and paginated user/doctor staff
 $currentTenantId = \ClinicFlow\Shared\TenantContext::getTenantId();
-$totalUsersStmt = $pdo->prepare("SELECT COUNT(*) FROM doctors WHERE tenant_id = ? OR tenant_id IS NULL");
+$totalUsersStmt = $pdo->prepare("SELECT COUNT(*) FROM doctors WHERE tenant_id = ?");
 $totalUsersStmt->execute([$currentTenantId]);
 $totalUsers = (int)$totalUsersStmt->fetchColumn();
 
-$usersStmt = $pdo->prepare("SELECT * FROM doctors WHERE tenant_id = :tid OR tenant_id IS NULL ORDER BY name ASC LIMIT :limit OFFSET :offset");
+$usersStmt = $pdo->prepare("SELECT * FROM doctors WHERE tenant_id = :tid ORDER BY name ASC LIMIT :limit OFFSET :offset");
 $usersStmt->bindValue(':tid', $currentTenantId);
 $usersStmt->bindValue(':limit', $pagination['limit'], PDO::PARAM_INT);
 $usersStmt->bindValue(':offset', $pagination['offset'], PDO::PARAM_INT);
@@ -630,7 +630,7 @@ function openLocationModal(data) {
                 ['Last payment', $subSummary['last_payment'] ? date('d M Y', strtotime($subSummary['last_payment'])) : '—', 'history', 'text-slate-700'],
             ];
         ?>
-        <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <?php foreach ($cards as [$label, $value, $icon, $color]): ?>
                 <div class="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30">
                     <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider"><span class="material-symbols-outlined text-[16px] <?= $color ?>"><?= $icon ?></span><?= $label ?></div>

@@ -80,6 +80,24 @@ class PlanService
         return $p === null ? 0 : (int) $p['max_users'];
     }
 
+    /** True when the clinic's plan has no room for one more active staff account (ignoring $excludeId, who is being changed). */
+    public function staffCapReached(string $tenantId, ?string $excludeId = null): bool
+    {
+        try {
+            $st = $this->db->prepare("SELECT plan FROM tenants WHERE id = ?");
+            $st->execute([$tenantId]);
+            $cap = $this->maxUsers((string) $st->fetchColumn());
+            if ($cap <= 0) {
+                return false;
+            }
+            $cnt = $this->db->prepare("SELECT COUNT(*) FROM doctors WHERE tenant_id = ? AND is_active = 1 AND id <> ?");
+            $cnt->execute([$tenantId, (string) $excludeId]);
+            return (int) $cnt->fetchColumn() >= $cap;
+        } catch (\PDOException $e) {
+            return false;
+        }
+    }
+
     public function priceFor(array $plan, string $cycle): float
     {
         $cycle = strtolower($cycle);

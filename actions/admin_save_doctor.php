@@ -35,7 +35,7 @@ $action = $_POST['action'] ?? 'add';
 
 /** Load a staff account visible to the active clinic. */
 $loadUser = function (string $id) use ($pdo, $tenantId): ?array {
-    $st = $pdo->prepare("SELECT id, name, role, is_active FROM doctors WHERE id = ? AND (tenant_id = ? OR tenant_id IS NULL)");
+    $st = $pdo->prepare("SELECT id, name, role, is_active FROM doctors WHERE id = ? AND tenant_id = ?");
     $st->execute([$id, $tenantId]);
     $row = $st->fetch(PDO::FETCH_ASSOC);
     return $row ?: null;
@@ -92,6 +92,12 @@ if (!in_array($role, $assignable, true)) {
 
 if ($password !== '' && ($pwProblem = nxPasswordProblem($password)) !== null) {
     setToast('Weak password', $pwProblem, 'error');
+    header('Location: ' . $back);
+    exit;
+}
+
+if ((new \ClinicFlow\Services\PlanService($pdo))->staffCapReached((string) $tenantId)) {
+    setToast('Staff limit reached', 'Your plan has no room for another active staff account. Deactivate someone or ask to move to a bigger plan.', 'error');
     header('Location: ' . $back);
     exit;
 }

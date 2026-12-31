@@ -49,6 +49,8 @@ if ($nxUserPrefs && function_exists('nxSetting')) {
           // A choice made with [ during this visit wins over the saved default
           var session = sessionStorage.getItem('nx-sidebar');
           if (session !== null) collapsed = session === 'collapsed';
+          // Portrait tablets: start with the slim sidebar unless the person has chosen otherwise
+          else if (localStorage.getItem('nx-sidebar') === null && window.innerWidth < 1024) collapsed = true;
           root.classList.toggle('nx-sidebar-collapsed', !!collapsed);
 
           if (saved && saved.density === 'compact') root.classList.add('nx-compact');

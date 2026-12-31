@@ -209,7 +209,7 @@ if (!function_exists('nxAccess')) {
         try {
             $stmt = $pdo->prepare(
                 "SELECT * FROM doctors
-                  WHERE (tenant_id = ? OR tenant_id IS NULL) AND COALESCE(is_active, 1) = 1
+                  WHERE tenant_id = ? AND COALESCE(is_active, 1) = 1
                ORDER BY name ASC"
             );
             $stmt->execute([$tenantId]);

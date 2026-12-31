@@ -118,7 +118,7 @@ $balance = ($invoice['status'] ?? '') === 'Paid' ? 0.0 : max(0.0, (float) ($invo
 // Who signs: the cashier on the invoice, else the clinician printing it
 $signerRow = null;
 if (!empty($invoice['cashier'])) {
-    $docStmt = $pdo->prepare("SELECT * FROM doctors WHERE (name = ? OR email = ?) AND (tenant_id = ? OR tenant_id IS NULL) LIMIT 1");
+    $docStmt = $pdo->prepare("SELECT * FROM doctors WHERE (name = ? OR email = ?) AND tenant_id = ? LIMIT 1");
     $docStmt->execute([$invoice['cashier'], $invoice['cashier'], $currentTenantId]);
     $signerRow = $docStmt->fetch(PDO::FETCH_ASSOC) ?: null;
 }

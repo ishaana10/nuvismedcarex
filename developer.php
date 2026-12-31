@@ -95,7 +95,7 @@ $fmtBytes = function ($b) {
 </div>
 
 <!-- Developer Child Tabs Navigation -->
-<div class="flex border-b border-outline-variant/30 mb-6 space-x-2 text-xs font-bold flex-wrap">
+<div id="dev-tabs" class="flex border-b border-outline-variant/30 mb-6 space-x-2 text-xs font-bold flex-wrap">
     <button type="button" data-on-click="switchDevTab('git')" id="dev-tab-btn-git" class="px-4 py-2.5 rounded-t-xl transition flex items-center gap-1.5 bg-primary text-white">
         <span class="material-symbols-outlined text-base">update</span>
         <span>Git Updates & Terminal</span>
@@ -1117,7 +1117,7 @@ $fmtBytes = function ($b) {
     $savedRbac = json_decode($savedRbacJson, true) ?: [];
 
     $currentTenantId = \ClinicFlow\Shared\TenantContext::getTenantId();
-    $usersStmt = $pdo->prepare("SELECT id, name, email, role, is_active FROM doctors WHERE tenant_id = ? OR tenant_id IS NULL ORDER BY name ASC");
+    $usersStmt = $pdo->prepare("SELECT id, name, email, role, is_active FROM doctors WHERE tenant_id = ? ORDER BY name ASC");
     $usersStmt->execute([$currentTenantId]);
     $allUsers = $usersStmt->fetchAll();
 

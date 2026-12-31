@@ -1044,7 +1044,7 @@ $reconOff = abs($z['reconciliation']) >= 0.01;
                 </div>
 
                 <div class="border border-outline-variant/30 rounded-xl overflow-hidden">
-                    <table class="w-full text-left" id="invoiceItemsTable">
+                    <table class="w-full text-left" id="invoiceItemsTable" data-nx-stack="on">
                         <thead class="bg-surface-container-high text-[10px] font-bold uppercase text-outline">
                             <tr>
                                 <th class="py-2 px-3">Item / Service Name</th>

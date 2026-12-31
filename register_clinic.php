@@ -80,16 +80,16 @@ $chosenCycle = ($old['cycle'] ?? 'monthly') === 'yearly' ? 'yearly' : 'monthly';
 
         <fieldset class="rg-set">
             <legend>2. About the clinic</legend>
-            <label class="rg-field">Clinic name<input class="form-input" type="text" name="clinic_name" value="<?= $val('clinic_name') ?>" maxlength="120" required autocomplete="organization"><?php if (isset($err['clinic_name'])): ?><span class="rg-err"><?= $h($err['clinic_name']) ?></span><?php endif; ?></label>
+            <label class="rg-field">Clinic name<input class="form-input" type="text" name="clinic_name" value="<?= $val('clinic_name') ?>" maxlength="120" required autocomplete="organization"><?php if (isset($err['clinic_name'])): ?><span class="rg-err" role="alert"><?= $h($err['clinic_name']) ?></span><?php endif; ?></label>
             <label class="rg-field"><span>Phone <span class="rg-opt">(optional)</span></span><input class="form-input" type="tel" name="phone" value="<?= $val('phone') ?>" maxlength="40" autocomplete="tel"></label>
             <label class="rg-field"><span>Address <span class="rg-opt">(optional)</span></span><input class="form-input" type="text" name="address" value="<?= $val('address') ?>" maxlength="255" autocomplete="street-address"></label>
         </fieldset>
 
         <fieldset class="rg-set">
             <legend>3. Your administrator account</legend>
-            <label class="rg-field">Your name<input class="form-input" type="text" name="contact_name" value="<?= $val('contact_name') ?>" maxlength="100" required autocomplete="name"><?php if (isset($err['contact_name'])): ?><span class="rg-err"><?= $h($err['contact_name']) ?></span><?php endif; ?></label>
-            <label class="rg-field">Email<input class="form-input" type="email" name="email" value="<?= $val('email') ?>" maxlength="150" required autocomplete="email" placeholder="name@yourclinic.com.fj"><span class="rg-help">You sign in with this address. We send your confirmation link and invoices here.</span><?php if (isset($err['email'])): ?><span class="rg-err"><?= $h($err['email']) ?></span><?php endif; ?></label>
-            <label class="rg-field">Password<input class="form-input" type="password" name="password" required minlength="10" autocomplete="new-password"><span class="rg-help">At least 10 characters, with a capital letter, a small letter and a number.</span><?php if (isset($err['password'])): ?><span class="rg-err"><?= $h($err['password']) ?></span><?php endif; ?></label>
+            <label class="rg-field">Your name<input class="form-input" type="text" name="contact_name" value="<?= $val('contact_name') ?>" maxlength="100" required autocomplete="name"><?php if (isset($err['contact_name'])): ?><span class="rg-err" role="alert"><?= $h($err['contact_name']) ?></span><?php endif; ?></label>
+            <label class="rg-field">Email<input class="form-input" type="email" name="email" value="<?= $val('email') ?>" maxlength="150" required autocomplete="email" placeholder="name@yourclinic.com.fj"><span class="rg-help">You sign in with this address. We send your confirmation link and invoices here.</span><?php if (isset($err['email'])): ?><span class="rg-err" role="alert"><?= $h($err['email']) ?></span><?php endif; ?></label>
+            <label class="rg-field">Password<input class="form-input" type="password" name="password" required minlength="10" autocomplete="new-password"><span class="rg-help">At least 10 characters, with a capital letter, a small letter and a number.</span><?php if (isset($err['password'])): ?><span class="rg-err" role="alert"><?= $h($err['password']) ?></span><?php endif; ?></label>
         </fieldset>
 
         <button type="submit" class="rg-submit">Register clinic</button>

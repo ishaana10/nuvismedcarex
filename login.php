@@ -68,7 +68,7 @@ try { $signupOpen = count((new \ClinicFlow\Services\PlanService(getDB()))->all(t
                         <label class="form-label" for="login-email">Email</label>
                         <input id="login-email" type="email" name="email" required autocomplete="username" inputmode="email" autofocus
                                class="form-input !py-3 !text-sm" placeholder="name@medix.com.fj">
-                        <p class="hidden mt-1.5 text-xs text-red-600" data-error-for="login-email">Enter a valid email address.</p>
+                        <p role="alert" class="hidden mt-1.5 text-xs text-red-600" data-error-for="login-email">Enter a valid email address.</p>
                     </div>
 
                     <div>
@@ -83,10 +83,10 @@ try { $signupOpen = count((new \ClinicFlow\Services\PlanService(getDB()))->all(t
                                 <span class="material-symbols-outlined text-[20px]">visibility</span>
                             </button>
                         </div>
-                        <p class="hidden mt-1.5 text-xs text-amber-700 flex items-center gap-1" id="caps-warning">
+                        <p role="status" class="hidden mt-1.5 text-xs text-amber-700 flex items-center gap-1" id="caps-warning">
                             <span class="material-symbols-outlined text-[16px]">keyboard_capslock</span> Caps Lock is on
                         </p>
-                        <p class="hidden mt-1.5 text-xs text-red-600" data-error-for="login-password">Enter your password.</p>
+                        <p role="alert" class="hidden mt-1.5 text-xs text-red-600" data-error-for="login-password">Enter your password.</p>
                     </div>
 
                     <label class="nx-tap flex items-center gap-3 text-[13px] text-slate-600 select-none">
