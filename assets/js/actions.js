@@ -270,6 +270,17 @@
     });
   }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-css'] });
 
+  // <select data-nx-goto> (page-size pickers): choosing an option opens its value. Only addresses on
+  // this site are followed, so markup that someone manages to inject cannot send a person elsewhere.
+  document.addEventListener('change', function (ev) {
+    var el = ev.target;
+    if (!el || !el.hasAttribute || !el.hasAttribute('data-nx-goto') || !el.value) return;
+    try {
+      var u = new URL(el.value, window.location.href);
+      if (u.origin === window.location.origin) window.location.assign(u.href);
+    } catch (e) { /* ignore a malformed address */ }
+  }, false);
+
   ['click', 'change', 'input', 'submit', 'keyup'].forEach(function (t) { document.addEventListener(t, handle, false); });
   document.addEventListener('error', handle, true);
 })();

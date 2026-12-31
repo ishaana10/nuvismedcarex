@@ -113,4 +113,19 @@ class PaginationTest extends TestCase
         $this::assertStringContainsString('patients.php?q=John&amp;page=3&amp;limit=10', $html);
         $this::assertStringContainsString('Per page:', $html);
     }
+
+    public function testPerPagePickerWorksUnderTheStrictPolicy(): void
+    {
+        // The page-size select used an inline "window.location.href=..." action, which the action
+        // parser refuses (assignment and window.location are not allowed), so choosing 5 did nothing.
+        $a = renderPagination(30, 1, 10, 'patient_detail.php', ['id' => 'x'], [5, 10, 25]);
+        $b = renderPagination(30, 1, 10, 'patient_detail.php', ['id' => 'x'], [5, 10, 25]);
+        $this::assertStringContainsString('data-nx-goto', $a);
+        $this::assertStringNotContainsString('window.location', $a);
+        $this::assertStringContainsString('limit=5', $a);
+        preg_match('/<select id="([^"]+)"/', $a, $m1);
+        preg_match('/<select id="([^"]+)"/', $b, $m2);
+        $this::assertNotSame($m1[1], $m2[1], 'several tables on one page need different select ids');
+        $this::assertStringContainsString('data-nx-goto', (string) file_get_contents(__DIR__ . '/../assets/js/actions.js'));
+    }
 }

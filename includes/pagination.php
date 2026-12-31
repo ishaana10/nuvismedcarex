@@ -147,6 +147,8 @@ if (!function_exists('renderPaginationSummary')) {
         array $allowedLimits,
         callable $urlBuilder
     ): string {
+        static $selectCount = 0;
+        $selectId = 'pagination_limit_select' . ($selectCount++ ?: '');
         ob_start();
         ?>
         <div class="flex items-center gap-3">
@@ -155,8 +157,8 @@ if (!function_exists('renderPaginationSummary')) {
             </span>
 
             <div class="flex items-center gap-1.5 ml-2">
-                <label for="pagination_limit_select" class="text-outline font-medium text-[11px]">Per page:</label>
-                <select id="pagination_limit_select" data-on-change="window.location.href=this.value;" class="bg-surface-container-lowest border border-outline-variant/40 rounded-lg pl-2.5 pr-7 py-1 text-xs font-bold text-primary focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer min-w-[68px]">
+                <label for="<?= $selectId ?>" class="text-outline font-medium text-[11px]">Per page:</label>
+                <select id="<?= $selectId ?>" data-nx-goto class="bg-surface-container-lowest border border-outline-variant/40 rounded-lg pl-2.5 pr-7 py-1 text-xs font-bold text-primary focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer min-w-[68px]">
                     <?php foreach ($allowedLimits as $opt): ?>
                         <option value="<?= $urlBuilder(1, $opt) ?>" <?= $opt === $limit ? 'selected' : '' ?>>
                             <?= $opt ?>
