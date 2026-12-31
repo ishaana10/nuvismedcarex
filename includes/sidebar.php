@@ -26,7 +26,7 @@ $renderNav = function (bool $mobile) use ($nxGrouped, $activePage, $nxCounts, $n
         <?php foreach ($items as $item):
             $isActive = ($activePage === $item['id']);
             $count = (int) ($nxCounts[$item['id']] ?? 0); ?>
-            <a href="<?= htmlspecialchars($item['url']) ?>" class="nx-rail-link" <?= $isActive ? 'aria-current="page"' : '' ?> title="<?= htmlspecialchars($item['label']) ?>">
+            <a href="<?= htmlspecialchars($item['url']) ?>" class="nx-rail-link" <?= $isActive ? 'aria-current="page"' : '' ?> title="<?= htmlspecialchars($item['label']) ?>" aria-label="<?= htmlspecialchars($item['label']) ?>">
                 <span class="material-symbols-outlined <?= $isActive ? 'fill' : '' ?>"><?= $item['icon'] ?></span>
                 <span class="nx-label"><?= htmlspecialchars($item['label']) ?></span>
                 <?php if ($count > 0): ?>
@@ -49,7 +49,7 @@ $renderNav = function (bool $mobile) use ($nxGrouped, $activePage, $nxCounts, $n
     </div>
 
     <?php if (nxCan('patients', 'edit')): ?>
-    <a href="register_patient.php" class="nx-rail-cta" title="Register patient (N)" <?= $activePage === 'register-patient' ? 'aria-current="page"' : '' ?>>
+    <a href="register_patient.php" class="nx-rail-cta" title="Register patient (N)" aria-label="Register patient" <?= $activePage === 'register-patient' ? 'aria-current="page"' : '' ?>>
         <span class="material-symbols-outlined text-[20px]">person_add</span>
         <span class="nx-label">Register patient</span>
     </a>
@@ -69,7 +69,7 @@ $renderNav = function (bool $mobile) use ($nxGrouped, $activePage, $nxCounts, $n
 
 <!-- Mobile drawer -->
 <div id="mobileBackdrop" data-on-click="toggleMobileSidebar()" class="mobile-backdrop fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-[60] hidden md:hidden"></div>
-<aside id="mobileSidebar" class="mobile-sidebar nx-rail fixed top-0 left-0 bottom-0 !h-full w-[284px] z-[70] -translate-x-full transition-transform duration-300 ease-out md:hidden flex-col shadow-2xl" aria-label="Main navigation">
+<aside id="mobileSidebar" class="mobile-sidebar nx-rail fixed top-0 left-0 bottom-0 !h-full w-[284px] z-[70] -translate-x-full transition-transform duration-300 ease-out md:hidden flex-col shadow-2xl" aria-label="Main navigation" inert>
     <div class="nx-rail-brand flex items-center gap-3 px-4 shrink-0">
         <img src="<?= htmlspecialchars($nxClinicLogo) ?>" alt="" class="w-9 h-9 rounded-lg object-contain bg-white p-0.5">
         <div class="min-w-0 flex-1 leading-tight">
@@ -124,9 +124,15 @@ function toggleMobileSidebar() {
     var sidebar = document.getElementById('mobileSidebar');
     var backdrop = document.getElementById('mobileBackdrop');
     var open = sidebar.classList.contains('-translate-x-full');
+    if (open) { window.__nxDrawerOpener = document.activeElement; }
     sidebar.classList.toggle('-translate-x-full', !open);
     sidebar.classList.toggle('translate-x-0', open);
     backdrop.classList.toggle('hidden', !open);
+    if (open) { sidebar.removeAttribute('inert'); } else { sidebar.setAttribute('inert', ''); }
+    var openers = document.querySelectorAll('[data-on-click="toggleMobileSidebar()"][aria-label^="Open"]');
+    for (var i = 0; i < openers.length; i++) { openers[i].setAttribute('aria-expanded', open ? 'true' : 'false'); }
+    if (open) { var cb = sidebar.querySelector('[aria-label="Close navigation"]'); if (cb) cb.focus(); }
+    else if (window.__nxDrawerOpener) { try { window.__nxDrawerOpener.focus(); } catch (e) {} }
     backdrop.style.setProperty('display', open ? 'block' : 'none', 'important');
     document.body.style.overflow = open ? 'hidden' : '';
 }
