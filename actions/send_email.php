@@ -5,10 +5,9 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/security.php';
 require_once __DIR__ . '/../includes/autoloader.php';
+require_once __DIR__ . '/../includes/document_pdf.php';
 
 use ClinicFlow\Services\EmailService;
-use ClinicFlow\Services\DocumentPdfService;
-use ClinicFlow\Services\PrescriptionVerificationService;
 
 requireAuth();
 validateCsrfRequest();
@@ -27,49 +26,8 @@ if (empty($recipient) || empty($docType) || empty($docId)) {
     exit;
 }
 
-$qrSection = "";
-if ($docType === 'prescription') {
-    $patientId = trim($_POST['patient_id'] ?? '');
-    $visitId = trim($_POST['visit_id'] ?? '');
-
-    if (empty($patientId) && strpos($docId, 'RX-') === 0) {
-        $mrn = str_replace('RX-', '', $docId);
-        $pStmt = $pdo->prepare("SELECT id FROM patients WHERE mrn = ? AND tenant_id = ?");
-        $pStmt->execute([$mrn, \ClinicFlow\Shared\TenantContext::getTenantId()]);
-        $patientId = $pStmt->fetchColumn() ?: '';
-    }
-
-    // The patient must be in this clinic before a verification link is made for them.
-    if (!empty($patientId)) {
-        $ownP = $pdo->prepare("SELECT id FROM patients WHERE id = ? AND tenant_id = ? LIMIT 1");
-        $ownP->execute([$patientId, \ClinicFlow\Shared\TenantContext::getTenantId()]);
-        if (!$ownP->fetchColumn()) {
-            setToast('Not sent', 'That patient is not in this clinic.', 'error');
-            header("Location: " . nxSafeReferer('../index.php'));
-            exit;
-        }
-    }
-
-    if (!empty($patientId)) {
-        $tenantId = \ClinicFlow\Shared\TenantContext::getTenantId();
-        $rxService = new PrescriptionVerificationService();
-        $rxDoctor = nxAttendingDoctor($pdo);
-        $token = $rxService->getOrCreateToken($pdo, $tenantId, $patientId, $visitId, $rxDoctor['id'] ?? null);
-        $url = $rxService->getVerificationUrl($token);
-
-        $qrSection = "
-        <div style='background-color: #f8fafc; padding: 15px; border-radius: 8px; margin: 15px 0; border: 1px solid #e2e8f0; text-align: center;'>
-            <p style='margin: 0 0 10px 0; font-size: 13px; font-weight: bold; color: #1e293b;'>Pharmacy Verification QR Code</p>
-            <img src='" . \ClinicFlow\Utils\QrCode::pngDataUri($url, 4) . "' alt='QR Verification' style='width: 140px; height: 140px; border-radius: 6px; border: 1px solid #cbd5e1;'>
-            <p style='margin: 8px 0 0 0; font-size: 11px; font-family: monospace; color: #475569;'>Token: " . htmlspecialchars($token) . "</p>
-            <p style='margin: 4px 0 0 0; font-size: 12px;'><a href='" . htmlspecialchars($url) . "' style='color: #2563eb; text-decoration: underline;'>Verify Prescription Online</a></p>
-        </div>";
-    }
-}
-
 $clinic = nxClinic();
 $clinicName = trim((string) ($clinic['name'] ?? '')) ?: 'Your clinic';
-$tenantIdForPdf = \ClinicFlow\Shared\TenantContext::getTenantId();
 $docLabel = [
     'lab_request' => 'Lab request',
     'medical certificate' => 'Medical certificate',
@@ -79,30 +37,27 @@ $docLabel = [
 // Build the document as a PDF from this clinic's own record. If it cannot be built, nothing is sent:
 // an email that promises an attachment and has none is worse than an error.
 $attachments = [];
-$pdfBuilder = new DocumentPdfService($pdo, $tenantIdForPdf, $clinic, nxSettings());
+$qrSection = '';
 try {
-    switch (strtolower($docType)) {
-        case 'lab_request':
-            $pdf = $pdfBuilder->labRequest(preg_replace('/^LAB-/', '', $docId));
-            break;
-        case 'medical certificate':
-        case 'medical_certificate':
-            $pdf = $pdfBuilder->certificate($docId);
-            break;
-        case 'prescription':
-            $pdf = $pdfBuilder->prescription($patientId ?? '', $visitId ?? '', $url ?? null, $token ?? null, $rxDoctor ?? null);
-            break;
-        default:
-            $pdf = null;
-    }
-} catch (\Throwable $e) {
-    error_log('[send_email] PDF: ' . $e->getMessage());
-    setToast('Not sent', 'The ' . strtolower($docLabel) . ' could not be prepared: ' . $e->getMessage(), 'error');
+    $pdf = nxBuildDocumentPdf($pdo, $docType, $docId, trim($_POST['patient_id'] ?? ''), trim($_POST['visit_id'] ?? ''));
+} catch (\Throwable $ex) {
+    error_log('[send_email] PDF: ' . $ex->getMessage());
+    setToast('Not sent', 'The ' . strtolower($docLabel) . ' could not be prepared: ' . $ex->getMessage(), 'error');
     header("Location: " . nxSafeReferer('../index.php'));
     exit;
 }
 if ($pdf) {
     $attachments[] = ['filename' => $pdf['filename'], 'content' => $pdf['bytes'], 'type' => 'application/pdf'];
+    if (!empty($pdf['verify'])) {
+        $url = $pdf['verify']['url']; $token = $pdf['verify']['token'];
+        $qrSection = "
+        <div style='background-color: #f8fafc; padding: 15px; border-radius: 8px; margin: 15px 0; border: 1px solid #e2e8f0; text-align: center;'>
+            <p style='margin: 0 0 10px 0; font-size: 13px; font-weight: bold; color: #1e293b;'>Pharmacy Verification QR Code</p>
+            <img src='" . \ClinicFlow\Utils\QrCode::pngDataUri($url, 4) . "' alt='QR Verification' style='width: 140px; height: 140px; border-radius: 6px; border: 1px solid #cbd5e1;'>
+            <p style='margin: 8px 0 0 0; font-size: 11px; font-family: monospace; color: #475569;'>Token: " . htmlspecialchars($token) . "</p>
+            <p style='margin: 4px 0 0 0; font-size: 12px;'><a href='" . htmlspecialchars($url) . "' style='color: #2563eb; text-decoration: underline;'>Verify Prescription Online</a></p>
+        </div>";
+    }
 }
 
 $e = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');

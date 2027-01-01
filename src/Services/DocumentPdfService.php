@@ -543,6 +543,322 @@ final class DocumentPdfService
         return is_file($f) ? SimplePdf::toJpeg((string) file_get_contents($f), $max) : null;
     }
 
+
+    // ------------------------------------------------------------------ billing documents
+
+    private function invoiceRow(string $idOrNumber): array
+    {
+        $st = $this->pdo->prepare('SELECT i.*, p.insurance_provider AS patient_insurer FROM invoices i LEFT JOIN patients p ON p.id = i.patient_id AND p.tenant_id = i.tenant_id WHERE (i.id = ? OR i.invoice_number = ?) AND i.tenant_id = ?');
+        $st->execute([$idOrNumber, $idOrNumber, $this->tenantId]);
+        $inv = $st->fetch(\PDO::FETCH_ASSOC);
+        if (!$inv) throw new \RuntimeException('That invoice was not found in this clinic.');
+        return $inv;
+    }
+
+    private function invoiceItems(array $inv): array
+    {
+        $st = $this->pdo->prepare('SELECT * FROM invoice_items WHERE invoice_id = ? AND tenant_id = ?');
+        $st->execute([$inv['id'], $this->tenantId]);
+        $items = $st->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+        if (!$items) {
+            $services = json_decode((string) ($inv['services'] ?? '[]'), true) ?: ['Clinical Consultation & Medical Evaluation'];
+            $each = count($services) ? (float) $inv['amount'] / count($services) : (float) $inv['amount'];
+            foreach ($services as $svc) {
+                $items[] = ['name' => is_array($svc) ? ($svc['name'] ?? 'Service') : $svc, 'quantity' => 1, 'unit_price' => $each, 'total_price' => $each, 'tax_amount' => 0];
+            }
+        }
+        return $items;
+    }
+
+    private function signerFor(array $inv): ?array
+    {
+        if (!empty($inv['cashier'])) {
+            $st = $this->pdo->prepare('SELECT * FROM doctors WHERE (name = ? OR email = ?) AND tenant_id = ? LIMIT 1');
+            $st->execute([$inv['cashier'], $inv['cashier'], $this->tenantId]);
+            if ($r = $st->fetch(\PDO::FETCH_ASSOC)) return $r;
+        }
+        $st = $this->pdo->prepare('SELECT * FROM doctors WHERE tenant_id = ? AND COALESCE(is_active, 1) = 1 ORDER BY esignature DESC, digital_stamp DESC LIMIT 1');
+        $st->execute([$this->tenantId]);
+        return $st->fetch(\PDO::FETCH_ASSOC) ?: null;
+    }
+
+    private function cur(): string
+    {
+        $c = (string) ($this->clinic['currency'] ?? '') ?: 'FJD';
+        return ['FJD' => 'FJ$', 'USD' => 'US$', 'AUD' => 'A$', 'NZD' => 'NZ$', 'EUR' => 'EUR ', 'GBP' => 'GBP ', 'WST' => 'WS$', 'TOP' => 'T$', 'VUV' => 'VT', 'SBD' => 'SI$', 'PGK' => 'K'][$c] ?? ($c . ' ');
+    }
+
+    /** Right-aligned text ending at $xr. */
+    private function right(SimplePdf $pdf, float $xr, float $baseline, string $s, float $size, bool|string $bold, array $rgb): void
+    {
+        $pdf->drawText($xr - $pdf->textWidth($s, $size, $bold), $baseline, $s, $size, $bold, $rgb);
+    }
+
+    /** The invoice, laid out like print_invoice.php. */
+    public function invoice(string $idOrNumber): array
+    {
+        $inv = $this->invoiceRow($idOrNumber);
+        $items = $this->invoiceItems($inv);
+        $pat = null;
+        if (!empty($inv['patient_id'])) {
+            $ps = $this->pdo->prepare('SELECT * FROM patients WHERE id = ? AND tenant_id = ?');
+            $ps->execute([$inv['patient_id'], $this->tenantId]);
+            $pat = $ps->fetch(\PDO::FETCH_ASSOC) ?: null;
+        }
+        $doc = $this->signerFor($inv);
+        $cur = $this->cur();
+        $money = fn($v) => $cur . number_format((float) $v, 2);
+        $ink = [0.118, 0.161, 0.231]; $grey = [0.39, 0.45, 0.53]; $panel = [0.973, 0.98, 0.988]; $edge = [0.886, 0.91, 0.941]; $blue = [0.114, 0.3, 0.7];
+
+        $pdf = new SimplePdf('Invoice ' . $inv['invoice_number']);
+        $pdf->footerText('');
+        $L = $pdf->left(); $R = SimplePdf::W - $L; $W = $R - $L;
+        $top = $pdf->y();
+
+        // header: clinic left, invoice facts right
+        $y = $top;
+        $pdf->drawText($L, $y + 16, strtoupper((string) ($this->clinic['name'] ?? '')), 16, true, [0.06, 0.09, 0.16]); $y += 22;
+        if (!empty($this->clinic['subtitle'])) { $pdf->drawText($L, $y + 10, (string) $this->clinic['subtitle'], 9.5, true, $blue); $y += 14; }
+        foreach (array_filter([(string) ($this->clinic['address'] ?? ''), trim('Phone: ' . ($this->clinic['phone'] ?? '') . '   |   Email: ' . ($this->clinic['email'] ?? '')), !empty($this->clinic['license']) ? 'Medical License: ' . $this->clinic['license'] : '']) as $l) {
+            foreach ($pdf->wrap($l, 8.5, $W * 0.55) as $w) { $pdf->drawText($L, $y + 9, $w, 8.5, false, $grey); $y += 11.5; }
+        }
+        $title = (string) ($this->settings['invoice_header_title'] ?? 'Invoice');
+        $ty = $top;
+        $this->right($pdf, $R, $ty + 15, strtoupper($title), 13, true, $blue); $ty += 24;
+        $this->right($pdf, $R, $ty + 13, (string) $inv['invoice_number'], 13, true, [0.06, 0.09, 0.16]); $ty += 20;
+        $when = strtotime((string) ($inv['service_date'] ?? $inv['created_at'] ?? '')) ?: time();
+        $due = strtotime((string) ($inv['due_date'] ?? '')) ?: strtotime('+30 days', $when);
+        foreach ([['Issue Date: ', date('M d, Y', $when)], ['Due Date: ', date('M d, Y', $due)], ['Status: ', (string) ($inv['status'] ?? 'Pending')]] as [$k, $v]) {
+            $vw = $pdf->textWidth($v, 9, true);
+            $pdf->drawText($R - $vw - $pdf->textWidth($k, 9), $ty + 9, $k, 9, false, $grey);
+            $pdf->drawText($R - $vw, $ty + 9, $v, 9, true, $ink);
+            $ty += 13;
+        }
+        $y = max($y, $ty) + 6;
+        $pdf->hline($L, $R, $y, [0.06, 0.09, 0.16], 1.6);
+        $y += 16;
+
+        // bill to / reference
+        $pdf->box($L, $y, $W, 74, $panel, $edge);
+        $pdf->drawText($L + 12, $y + 15, 'BILLED PATIENT / CLIENT', 7.5, true, $grey);
+        $pdf->drawText($L + 12, $y + 30, (string) ($inv['patient_name'] ?? 'Patient'), 11, true, $ink);
+        $pdf->drawText($L + 12, $y + 43, 'MRN: ' . ($inv['patient_mrn'] ?? 'N/A'), 8.5, false, $grey);
+        if ($pat) { $pdf->drawText($L + 12, $y + 55, 'DOB: ' . ($pat['dob'] ?? 'N/A') . ' (' . ($pat['gender'] ?? '') . ')', 8.5, false, $grey); if (!empty($pat['phone'])) $pdf->drawText($L + 12, $y + 67, 'Contact: ' . $pat['phone'], 8.5, false, $grey); }
+        $rx = $L + $W / 2 + 10;
+        $pdf->drawText($rx, $y + 15, 'BILLING REFERENCE', 7.5, true, $grey);
+        $refs = [['Invoice Type: ', ($inv['invoice_type'] ?? 'Normal') . ' Invoice'], ['Transaction: ', (string) ($inv['transaction_type'] ?? 'Sale')], ['Attending Cashier: ', (string) ($inv['cashier'] ?? 'Clinical Finance')]];
+        if (!empty($inv['ref_no'])) $refs[] = ['Encounter / Visit Ref: ', (string) $inv['ref_no']];
+        foreach ($refs as $i => [$k, $v]) {
+            $pdf->drawText($rx, $y + 30 + $i * 11.5, $k, 8.5, false, $grey);
+            $pdf->drawText($rx + $pdf->textWidth($k, 8.5), $y + 30 + $i * 11.5, $v, 8.5, true, $ink);
+        }
+        $y += 90;
+
+        // items
+        $cQty = $R - 200; $cUnit = $R - 120; $cTot = $R - 10;
+        $pdf->box($L, $y, $W, 20, [0.06, 0.09, 0.16]);
+        $white = [1, 1, 1];
+        $pdf->drawText($L + 10, $y + 13.5, 'ITEM / SERVICE DESCRIPTION', 7.5, true, $white);
+        $this->right($pdf, $cQty, $y + 13.5, 'QTY', 7.5, true, $white);
+        $this->right($pdf, $cUnit, $y + 13.5, 'UNIT PRICE', 7.5, true, $white);
+        $this->right($pdf, $cTot, $y + 13.5, 'TOTAL AMOUNT', 7.5, true, $white);
+        $y += 20;
+        $subtotal = 0.0;
+        foreach ($items as $it) {
+            $lines = $pdf->wrap((string) ($it['name'] ?? ''), 9.5, $cQty - $L - 70, true);
+            $h = max(22, 10 + 12 * count($lines));
+            $pdf->moveTo($y); $pdf->ensure($h + 4); $y = $pdf->y();
+            foreach ($lines as $k => $l) { $pdf->drawText($L + 10, $y + 14 + $k * 12, $l, 9.5, true, $ink); }
+            $this->right($pdf, $cQty, $y + 14, rtrim(rtrim(number_format((float) ($it['quantity'] ?? 1), 2), '0'), '.'), 9.5, false, $ink);
+            $this->right($pdf, $cUnit, $y + 14, $money($it['unit_price'] ?? 0), 9.5, false, $ink);
+            $this->right($pdf, $cTot, $y + 14, $money($it['total_price'] ?? 0), 9.5, true, $ink);
+            $subtotal += (float) ($it['total_price'] ?? 0);
+            $pdf->hline($L, $R, $y + $h, $edge, 0.7);
+            $y += $h;
+        }
+        $y += 14;
+
+        // terms (left) + totals (right)
+        $tax = (float) ($inv['total_tax'] ?? 0); $grand = (float) ($inv['amount'] ?? $subtotal);
+        $ins = (float) ($inv['insurance_covered'] ?? 0); $owed = (float) ($inv['patient_owed'] ?? max(0, $grand - $ins));
+        $rows = [['Gross Subtotal:', $money($subtotal), false]];
+        if ($tax > 0) $rows[] = ['Tax / VAT Component:', $money($tax), false];
+        $rows[] = ['Invoice Total:', $money($grand), true];
+        if ($ins > 0) $rows[] = ['Insurance Coverage:', '-' . $money($ins), false];
+        $rows[] = ['Patient Balance Due:', $money($owed), true];
+        $bh = 16 + count($rows) * 17;
+        $pdf->moveTo($y); $pdf->ensure($bh + 10); $y = $pdf->y();
+        $bx = $R - 230;
+        $pdf->box($bx, $y, 230, $bh, $panel, $edge);
+        foreach ($rows as $i => [$k, $v, $b]) {
+            $ry = $y + 18 + $i * 17;
+            $pdf->drawText($bx + 12, $ry, $k, 9, $b, $b ? $ink : $grey);
+            $this->right($pdf, $bx + 218, $ry, $v, $b ? 10.5 : 9, true, $b ? $blue : $ink);
+        }
+        $ly = $y;
+        $pdf->drawText($L, $ly + 10, 'PAYMENT TERMS', 7.5, true, $ink); $ly += 13;
+        foreach ($pdf->wrap((string) ($this->settings['invoice_payment_terms'] ?? 'Payment due upon receipt or within 30 days.'), 8.5, $bx - $L - 20) as $l) { $pdf->drawText($L, $ly + 9, $l, 8.5, false, $grey); $ly += 11; }
+        $ly += 8;
+        $pdf->drawText($L, $ly + 10, 'REMARKS & NOTES', 7.5, true, $ink); $ly += 13;
+        foreach ($pdf->wrap((string) ($this->settings['invoice_footer_note'] ?? ''), 8.5, $bx - $L - 20, 'italic') as $l) { $pdf->drawText($L, $ly + 9, $l, 8.5, 'italic', $grey); $ly += 11; }
+        $y = max($y + $bh, $ly) + 22;
+
+        // signature
+        $pdf->moveTo($y); $pdf->ensure(110); $y = $pdf->y();
+        $pdf->hline($L, $R, $y, $edge, 0.8); $y += 10;
+        $stamp = $this->imageFromStored((string) ($doc['digital_stamp'] ?? ''), ['stamps']);
+        $sig = $this->imageFromStored((string) ($doc['esignature'] ?? ''), ['signatures']);
+        if ($stamp) $pdf->jpeg($stamp, $L, $y, 90, 60);
+        $sy = $y + ($stamp ? 66 : 0);
+        $pdf->drawText($L, $sy + 9, 'ISSUED BY PRACTICE', 7, true, $grey);
+        $pdf->drawText($L, $sy + 21, (string) ($this->clinic['name'] ?? ''), 9, true, $ink);
+        if ($sig) $pdf->jpeg($sig, $R - 150, $y, 150, 40);
+        $ny = $y + 48;
+        $pdf->hline($R - 200, $R, $ny, [0.6, 0.65, 0.7], 0.8);
+        $dn = (string) ($doc['name'] ?? 'Authorized Finance Officer');
+        $this->right($pdf, $R, $ny + 12, $dn, 9.5, true, $ink);
+        $sp = (string) ($doc['specialty'] ?? 'Authorized Signatory');
+        $this->right($pdf, $R, $ny + 23, $sp, 8, false, $grey);
+        if (!empty($doc['prc_number'])) $this->right($pdf, $R, $ny + 33, 'License: ' . $doc['prc_number'], 8, false, $grey);
+        return $this->finish($pdf, 'Invoice-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) $inv['invoice_number']));
+    }
+
+    /** The payment receipt, laid out like print_receipt.php (one A4 page, patient copy). */
+    public function receipt(string $idOrNumber): array
+    {
+        $inv = $this->invoiceRow($idOrNumber);
+        $items = $this->invoiceItems($inv);
+        $cfg = (new ReceiptSettings($this->pdo, $this->tenantId))->load();
+        $acc = $this->rgb(preg_match('/^#[0-9A-Fa-f]{6}$/', (string) $cfg['accent']) ? (string) $cfg['accent'] : '#0E7C63');
+        $cur = ($cfg['currency'] ?? '') !== '' ? (string) $cfg['currency'] : $this->cur();
+        $money = fn($v) => $cur . number_format((float) $v, 2);
+        $fmt = (string) ($cfg['date_format'] ?: 'd M Y');
+        $ink = [0.106, 0.141, 0.188]; $grey = [0.357, 0.408, 0.47]; $edge = [0.84, 0.87, 0.9];
+
+        $insurance = max(0.0, (float) ($inv['insurance_covered'] ?? 0));
+        $share = $insurance > 0 ? max(0.0, (float) $inv['amount'] - $insurance) : (float) $inv['amount'];
+        $payments = json_decode((string) ($inv['payment_methods'] ?? '[]'), true);
+        if (!is_array($payments) || !$payments) $payments = [['type' => $inv['payment_type'] ?? 'Cash', 'amount' => $share]];
+        $payments = array_map(fn($p) => ['type' => (string) ($p['type'] ?? $p['method'] ?? 'Cash'), 'amount' => (float) ($p['amount'] ?? 0)], $payments);
+        $paid = array_sum(array_column($payments, 'amount')) ?: $share;
+        $tax = array_sum(array_map(fn($i) => (float) ($i['tax_amount'] ?? 0), $items)) ?: (float) ($inv['total_tax'] ?? 0);
+        $balance = ($inv['status'] ?? '') === 'Paid' ? 0.0 : max(0.0, (float) ($inv['patient_owed'] ?? 0));
+        $doc = $this->signerFor($inv);
+        $no = (string) $cfg['number_prefix'] . $inv['invoice_number'];
+        $paidAt = strtotime((string) ($inv['created_at'] ?? '')) ?: time();
+
+        $pdf = new SimplePdf('Receipt ' . $no);
+        $pdf->footerText('');
+        $L = $pdf->left(); $R = SimplePdf::W - $L; $W = $R - $L;
+        $top = $pdf->y();
+        $tx = $L;
+        $logo = !empty($cfg['show_logo']) ? $this->logoJpeg((string) ($cfg['logo'] ?: ($this->clinic['logo'] ?? ''))) : null;
+        if ($logo) { $pdf->jpeg($logo, $L, $top, 70, 46); $tx += 80; }
+        $y = $top;
+        $pdf->drawText($tx, $y + 16, (string) ($this->clinic['name'] ?? ''), 16, true, $ink); $y += 21;
+        if (!empty($this->clinic['subtitle'])) { $pdf->drawText($tx, $y + 10, (string) $this->clinic['subtitle'], 9.5, false, $grey); $y += 13; }
+        $contact = [];
+        if (!empty($cfg['show_address']) && !empty($this->clinic['address'])) $contact[] = (string) $this->clinic['address'];
+        $l2 = [];
+        if (!empty($cfg['show_phone']) && !empty($this->clinic['phone'])) $l2[] = (string) $this->clinic['phone'];
+        if (!empty($cfg['show_email']) && !empty($this->clinic['email'])) $l2[] = (string) $this->clinic['email'];
+        if ($l2) $contact[] = implode('  -  ', $l2);
+        $ids = [];
+        if (!empty($cfg['show_tin']) && !empty($this->clinic['tin'])) $ids[] = 'TIN ' . $this->clinic['tin'];
+        if (!empty($cfg['show_license']) && !empty($this->clinic['license'])) $ids[] = 'Licence ' . $this->clinic['license'];
+        if ($ids) $contact[] = implode('  -  ', $ids);
+        foreach ($contact as $l) { $pdf->drawText($tx, $y + 9, $l, 8.5, false, $grey); $y += 11.5; }
+        $ty = $top;
+        $this->right($pdf, $R, $ty + 12, (string) $cfg['title'], 13, true, $acc); $ty += 18;
+        $this->right($pdf, $R, $ty + 12, $no, 12, true, $ink); $ty += 16;
+        $this->right($pdf, $R, $ty + 9, 'Paid ' . date($fmt, $paidAt), 9, false, $grey); $ty += 12;
+        $this->right($pdf, $R, $ty + 9, 'Invoice ' . $inv['invoice_number'], 9, false, $grey); $ty += 12;
+        $y = max($y, $ty, $top + ($logo ? 48 : 0)) + 8;
+        $pdf->hline($L, $R, $y, $acc, 2);
+        $y += 16;
+
+        // amount paid panel
+        $pdf->box($L, $y, $W, 52, [0.94, 0.975, 0.96], $edge);
+        foreach ($pdf->wrap((string) $cfg['thank_you'], 9.5, $W * 0.55) as $k => $l) { $pdf->drawText($L + 14, $y + 20 + $k * 12, $l, 9.5, false, $ink); }
+        $this->right($pdf, $R - 14, $y + 18, 'Amount paid', 8.5, true, $grey);
+        $this->right($pdf, $R - 14, $y + 42, $money($paid), 19, true, $acc);
+        $y += 68;
+
+        // parties
+        $pdf->drawText($L, $y + 8, 'Received from', 8, true, $grey);
+        $pdf->drawText($L, $y + 22, (string) ($inv['patient_name'] ?? ''), 10.5, true, $ink);
+        $py = $y + 22;
+        if (!empty($cfg['show_mrn']) && !empty($inv['patient_mrn'])) { $py += 12; $pdf->drawText($L, $py, 'MRN ' . $inv['patient_mrn'], 9, false, $grey); }
+        if (!empty($cfg['show_service_date']) && !empty($inv['service_date'])) { $py += 12; $pdf->drawText($L, $py, 'Service date ' . date($fmt, strtotime((string) $inv['service_date']) ?: $paidAt), 9, false, $grey); }
+        if (!empty($cfg['show_encounter']) && !empty($inv['ref_no'])) { $py += 12; $pdf->drawText($L, $py, 'Encounter ' . $inv['ref_no'], 9, false, $grey); }
+        $ry = $y;
+        if (!empty($cfg['show_payments']) || !empty($cfg['show_cashier'])) {
+            $this->right($pdf, $R, $ry + 8, 'Payment', 8, true, $grey); $ry += 22;
+            if (!empty($cfg['show_payments'])) { foreach ($payments as $pm) { $this->right($pdf, $R, $ry, $pm['type'] . '  ' . $money($pm['amount']), 10, true, $ink); $ry += 13; } }
+            if (!empty($cfg['show_cashier']) && !empty($inv['cashier'])) { $this->right($pdf, $R, $ry, 'Received by ' . $inv['cashier'], 9, false, $grey); $ry += 12; }
+        }
+        $y = max($py, $ry) + 16;
+
+        // items
+        $cQty = $R - 190; $cUnit = $R - 100;
+        $hdr = ['Item', 'Qty', 'Unit price', 'Amount'];
+        $pdf->drawText($L, $y + 9, 'Item', 8.5, true, $grey);
+        if (!empty($cfg['show_qty'])) $this->right($pdf, $cQty, $y + 9, 'Qty', 8.5, true, $grey);
+        if (!empty($cfg['show_unit_price'])) $this->right($pdf, $cUnit, $y + 9, 'Unit price', 8.5, true, $grey);
+        $this->right($pdf, $R, $y + 9, 'Amount', 8.5, true, $grey);
+        $y += 15; $pdf->hline($L, $R, $y, $edge, 0.8);
+        foreach ($items as $it) {
+            $lines = $pdf->wrap((string) ($it['name'] ?? ''), 10, $cQty - $L - 60);
+            $h = max(22, 9 + 12 * count($lines));
+            $pdf->moveTo($y); $pdf->ensure($h + 4); $y = $pdf->y();
+            foreach ($lines as $k => $l) { $pdf->drawText($L, $y + 15 + $k * 12, $l, 10, false, $ink); }
+            if (!empty($cfg['show_qty'])) $this->right($pdf, $cQty, $y + 15, rtrim(rtrim(number_format((float) ($it['quantity'] ?? 1), 2), '0'), '.'), 10, false, $ink);
+            if (!empty($cfg['show_unit_price'])) $this->right($pdf, $cUnit, $y + 15, $money($it['unit_price'] ?? 0), 10, false, $ink);
+            $this->right($pdf, $R, $y + 15, $money($it['total_price'] ?? 0), 10, false, $ink);
+            $pdf->hline($L, $R, $y + $h, [0.93, 0.945, 0.96], 0.7);
+            $y += $h;
+        }
+        $y += 12;
+
+        // totals
+        $rows = [];
+        if (!empty($cfg['show_tax']) && $tax > 0) { $rows[] = ['Subtotal before VAT', $money((float) $inv['amount'] - $tax), false]; $rows[] = ['VAT included', $money($tax), false]; }
+        $rows[] = ['Total', $money($inv['amount']), true];
+        if (!empty($cfg['show_insurance']) && $insurance > 0) {
+            $rows[] = [trim((string) ($inv['patient_insurer'] ?? '')) !== '' ? 'Less ' . $inv['patient_insurer'] : 'Less insurance', '-' . $money($insurance), false];
+            $rows[] = ["Patient's share", $money($share), false];
+        }
+        $rows[] = ['Paid' . ($insurance > 0 ? ' by patient' : ''), $money($paid), false];
+        if (!empty($cfg['show_balance'])) $rows[] = ['Balance remaining', $money($balance), false];
+        $pdf->moveTo($y); $pdf->ensure(count($rows) * 16 + 10); $y = $pdf->y();
+        $tx0 = $R - 240;
+        foreach ($rows as $i => [$k, $v, $grand]) {
+            $ry = $y + 12 + $i * 16;
+            if ($grand) $pdf->hline($tx0, $R, $ry - 11, $ink, 1.4);
+            $pdf->drawText($tx0, $ry + ($grand ? 2 : 0), $k, $grand ? 11 : 9.5, $grand, $grand ? $ink : $grey);
+            $this->right($pdf, $R, $ry + ($grand ? 2 : 0), $v, $grand ? 11 : 9.5, $grand, $ink);
+        }
+        $y += count($rows) * 16 + 20;
+
+        // sign-off
+        $pdf->moveTo($y); $pdf->ensure(110); $y = $pdf->y();
+        $stamp = !empty($cfg['show_stamp']) ? $this->imageFromStored((string) ($doc['digital_stamp'] ?? ''), ['stamps']) : null;
+        $sig = !empty($cfg['show_signature']) ? $this->imageFromStored((string) ($doc['esignature'] ?? ''), ['signatures']) : null;
+        if ($stamp) $pdf->jpeg($stamp, $L, $y, 100, 70);
+        if (!empty($cfg['show_signature'])) {
+            if ($sig) $pdf->jpeg($sig, $R - 150, $y, 150, 44);
+            $pdf->hline($R - 190, $R, $y + 52, [0.54, 0.59, 0.65], 0.8);
+            $this->right($pdf, $R, $y + 65, (string) ($doc['name'] ?? 'Authorised signature'), 10, true, $ink);
+            if (!empty($doc['specialty'])) $this->right($pdf, $R, $y + 76, (string) $doc['specialty'], 8.5, false, $grey);
+        }
+        $y += 92;
+        if ($cfg['footer_note'] !== '') {
+            $pdf->moveTo($y); $pdf->hline($L, $R, $y, $edge, 0.7); $pdf->moveTo($y + 6);
+            $pdf->paragraph((string) $cfg['footer_note'], 8.5, false, $grey);
+        }
+        return $this->finish($pdf, 'Receipt-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) $inv['invoice_number']));
+    }
+
     // ------------------------------------------------------------------ layout helpers
 
     private function start(string $title, string $accent): SimplePdf

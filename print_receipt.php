@@ -190,6 +190,7 @@ $receiptNo = $cfg['number_prefix'] . $invoice['invoice_number'];
     <a href="billing.php">&larr; Billing</a>
     <span class="meta"><?= htmlspecialchars(\ClinicFlow\Services\ReceiptSettings::PAPER[$cfg['paper']] ?? '') ?><?php if (nxCan('settings', 'view')): ?> · <a href="receipt_settings.php" data-css="border:0;padding:0;color:#164487">Change receipt design</a><?php endif; ?></span>
     <span data-css="display:flex;gap:8px">
+        <button type="button" data-nx-pdf="actions/document_pdf.php?type=receipt&amp;id=<?= urlencode((string) $invoice['id']) ?>" data-nx-pdf-title="Receipt <?= htmlspecialchars($receiptNo) ?>">Preview PDF</button>
         <button type="button" data-on-click="document.getElementById('email-dlg').showModal()">Email to patient</button>
         <button type="button" class="primary" data-on-click="window.print()">Print</button>
     </span>
@@ -211,6 +212,7 @@ $receiptNo = $cfg['number_prefix'] . $invoice['invoice_number'];
 </dialog>
 
 <div class="wrap"><div class="rc-screen-frame"><?= nxRenderReceipt($cfg, $data) ?></div></div>
+<?php require __DIR__ . '/includes/pdf_preview.php'; ?>
 <script src="assets/js/actions.js" defer></script>
 </body>
 </html>

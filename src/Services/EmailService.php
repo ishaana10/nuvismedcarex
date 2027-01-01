@@ -561,6 +561,25 @@ class EmailService {
         ];
     }
 
+    /**
+     * The invoice or receipt as a PDF attachment, made in memory (nothing is saved on the server).
+     * Returns no attachments when it cannot be made, so the email still goes out with its summary.
+     * @return list<array{filename:string, content:string, type:string}>
+     */
+    private function billingPdf(string $kind, ?string $invoiceId): array {
+        if (!$invoiceId) return [];
+        try {
+            $tenantId = TenantContext::getTenantId();
+            $cs = new ClinicSettings($this->db, $tenantId);
+            $svc = new DocumentPdfService($this->db, $tenantId, $cs->profile(), $cs->all());
+            $pdf = $kind === 'receipt' ? $svc->receipt($invoiceId) : $svc->invoice($invoiceId);
+            return [['filename' => $pdf['filename'], 'content' => $pdf['bytes'], 'type' => 'application/pdf']];
+        } catch (\Throwable $e) {
+            error_log('[email] ' . $kind . ' PDF: ' . $e->getMessage());
+            return [];
+        }
+    }
+
     public function sendInvoiceEmail(string $recipientEmail, array $invoice): bool {
         $clinic = $this->clinicName();
         $subject = $clinic . ' - Invoice #' . ($invoice['invoice_number'] ?? 'INV');
@@ -568,11 +587,12 @@ class EmailService {
         $owed = number_format((float)($invoice['patient_owed'] ?? 0), 2);
 
         $clinic = $this->clinicName();
+        $attachments = $this->billingPdf('invoice', $invoice['id'] ?? null);
         $body = "
         <div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;'>
             <h2 style='color: #1d4ed8;'>" . htmlspecialchars($clinic) . "</h2>
             <p>Dear " . htmlspecialchars($invoice['patient_name'] ?? 'Patient') . ",</p>
-            <p>Thank you for choosing " . htmlspecialchars($clinic) . ". Please review your invoice summary below:</p>
+            <p>Thank you for choosing " . htmlspecialchars($clinic) . ". " . ($attachments ? 'Your invoice is attached as a PDF. ' : '') . "Here is a summary:</p>
             <div style='background-color: #f8fafc; padding: 15px; border-radius: 8px; margin: 15px 0;'>
                 <p><strong>Invoice Number:</strong> " . htmlspecialchars($invoice['invoice_number'] ?? '') . "</p>
                 <p><strong>Service Date:</strong> " . htmlspecialchars($invoice['service_date'] ?? date('Y-m-d')) . "</p>
@@ -584,7 +604,7 @@ class EmailService {
             <p style='font-size: 12px; color: #64748b;'>" . htmlspecialchars($clinic) . "</p>
         </div>";
 
-        return $this->sendDocumentEmail($recipientEmail, $subject, $body, 'invoice', $invoice['id'] ?? null);
+        return $this->sendDocumentEmail($recipientEmail, $subject, $body, 'invoice', $invoice['id'] ?? null, $attachments);
     }
 
     /**
@@ -605,12 +625,13 @@ class EmailService {
         $clinic = $this->clinicName();
         $subject = $clinic . ' - Payment receipt #' . ($invoice['invoice_number'] ?? 'INV');
         $paidStr = number_format($paymentAmount, 2);
+        $attachments = $this->billingPdf('receipt', $invoice['id'] ?? null, $attachments);
 
         $body = "
         <div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;'>
             <h2 style='color: #059669;'>" . htmlspecialchars($clinic) . "</h2>
             <p>Dear " . htmlspecialchars($invoice['patient_name'] ?? 'Patient') . ",</p>
-            <p>We have received your payment. Here is your official payment receipt details:</p>
+            <p>We have received your payment. " . ($attachments ? 'Your receipt is attached as a PDF. ' : '') . "Here are the details:</p>
             <div style='background-color: #f0fdf4; padding: 15px; border-radius: 8px; margin: 15px 0; border: 1px solid #bbf7d0;'>
                 <p><strong>Invoice Number:</strong> " . htmlspecialchars($invoice['invoice_number'] ?? '') . "</p>
                 <p><strong>Amount Paid:</strong> $" . $paidStr . "</p>
