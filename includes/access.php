@@ -67,6 +67,7 @@ if (!function_exists('nxAccess')) {
         'print_medical_certificate.php'   => ['encounters', 'view'],
         'print_lab_order.php'             => ['encounters', 'view'],
         'actions/send_email.php'          => ['encounters', 'view'],
+        'actions/document_pdf.php'        => ['encounters', 'view'],
         // Letters, contacts and referral sources
         'actions/letter_save.php'         => ['encounters', 'edit'],
         'actions/letter_email.php'        => ['encounters', 'edit'],

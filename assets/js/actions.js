@@ -281,6 +281,35 @@
     } catch (e) { /* ignore a malformed address */ }
   }, false);
 
+  // <button data-nx-pdf="address"> opens that PDF in the page's preview window (includes/pdf_preview.php).
+  // Only addresses on this site are shown, and the window shows them inside a frame of this site.
+  (function () {
+    function modal() { return document.getElementById('nx-pdf-modal'); }
+    function close() {
+      var m = modal(); if (!m) return;
+      m.hidden = true;
+      var f = document.getElementById('nx-pdf-frame'); if (f) f.src = 'about:blank';
+    }
+    document.addEventListener('click', function (ev) {
+      var t = ev.target && ev.target.closest ? ev.target.closest('[data-nx-pdf],[data-nx-pdf-close]') : null;
+      if (!t) return;
+      if (t.hasAttribute('data-nx-pdf-close')) { if (t === ev.target || t.tagName === 'BUTTON' || t.closest('button')) close(); return; }
+      var m = modal(); if (!m) return;
+      ev.preventDefault();
+      try {
+        var u = new URL(t.getAttribute('data-nx-pdf'), window.location.href);
+        if (u.origin !== window.location.origin) return;
+        var d = new URL(u.href); d.searchParams.set('download', '1');
+        document.getElementById('nx-pdf-frame').src = u.href;
+        document.getElementById('nx-pdf-download').href = d.href;
+        document.getElementById('nx-pdf-title').textContent = t.getAttribute('data-nx-pdf-title') || 'Document preview';
+        m.hidden = false;
+        var c = m.querySelector('button[data-nx-pdf-close]'); if (c) c.focus();
+      } catch (e) { /* ignore a malformed address */ }
+    }, false);
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { var m = modal(); if (m && !m.hidden) close(); } }, false);
+  })();
+
   ['click', 'change', 'input', 'submit', 'keyup'].forEach(function (t) { document.addEventListener(t, handle, false); });
   document.addEventListener('error', handle, true);
 })();

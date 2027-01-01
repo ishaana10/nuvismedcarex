@@ -131,6 +131,7 @@ foreach ($items as $item) {
                 <input type="email" name="email" value="<?= htmlspecialchars($patient['email'] ?? '') ?>" placeholder="patient@example.com" required class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none">
                 <button type="submit" class="px-3 py-2 bg-emerald-600 text-white text-xs font-semibold rounded-lg hover:bg-emerald-700 transition">Email Request</button>
             </form>
+            <button type="button" data-nx-pdf="actions/document_pdf.php?type=lab_request&amp;id=LAB-<?= urlencode((string) $order['id']) ?>" data-nx-pdf-title="Lab request" class="px-3 py-2 bg-slate-700 text-white text-xs font-semibold rounded-lg hover:bg-slate-800 transition">Preview PDF</button>
             <button data-on-click="window.print()" class="px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-blue-700 transition">Print Lab Request</button>
         </div>
     </div>
@@ -363,6 +364,7 @@ foreach ($items as $item) {
     </div>
 </div>
 
+<?php require __DIR__ . '/includes/pdf_preview.php'; ?>
 <script src="assets/js/actions.js" defer></script>
 </body>
 </html>
