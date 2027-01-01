@@ -1166,3 +1166,17 @@ html.dark .nx-logo-onlight { display: none; }
 .nx-rail-sub { margin-top: .2rem; font-size: 11px; letter-spacing: .01em; color: rgb(255 255 255 / .55); white-space: nowrap; }
 .nx-rail-credit { padding: .5rem 1rem .6rem; opacity: .85; }
 .nx-rail-credit img { display: block; width: 7.5rem; height: auto; }
+/* Sign-in logo: a soft fade-in, then one light shine across the mark and lettering. Plays once. */
+.nx-logo-fx { position: relative; display: block; width: 100%; max-width: 24rem; margin-inline: auto; }
+.nx-logo-fx::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask: url(../images/medix_logo.webp) center / 100% 100% no-repeat; mask: url(../images/medix_logo.webp) center / 100% 100% no-repeat;
+  background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / .5) 50%, transparent 60%) 160% 0 / 260% 100% no-repeat;
+  opacity: 0;
+}
+@keyframes nx-logo-in { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes nx-logo-shine { 0% { background-position: 160% 0; opacity: 1; } 100% { background-position: -60% 0; opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .nx-logo-fx > img { animation: nx-logo-in .7s ease-out both; }
+  .nx-logo-fx::after { animation: nx-logo-shine 1.3s ease-in-out .8s 1 both; }
+}
