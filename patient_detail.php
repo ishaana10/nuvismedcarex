@@ -137,7 +137,7 @@ $clinicSettings = $settings;
 <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-6 mb-6 shadow-xs">
     <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div class="flex items-center gap-4 min-w-0">
-            <?php if (!empty($patient['avatar'])): ?>
+            <?php if (\ClinicFlow\Services\PatientPhotoService::url((string) ($patient['avatar'] ?? '')) !== ''): ?>
                 <img src="<?= htmlspecialchars(\ClinicFlow\Services\PatientPhotoService::url((string) $patient['avatar'])) ?>" class="w-16 h-16 rounded-2xl object-cover border-2 border-primary/20 shadow-xs" alt="Avatar">
             <?php endif; /* no photo: nothing is reserved beside the name */ ?>
             <div>

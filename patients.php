@@ -161,7 +161,7 @@ $hasAllergy = static function (?string $a): bool {
                         <td class="py-3 px-4">
                             <div class="flex items-center gap-3 min-w-0">
                                 <span class="nx-avatar w-9 h-9 text-xs">
-                                    <?php if (!empty($p['avatar'])): ?><img src="<?= htmlspecialchars(\ClinicFlow\Services\PatientPhotoService::url((string) $p['avatar'])) ?>" alt="" loading="lazy" data-on-error="this.remove()"><?php endif; ?>
+                                    <?php if (\ClinicFlow\Services\PatientPhotoService::url((string) ($p['avatar'] ?? '')) !== ''): ?><img src"<?= htmlspecialchars(\ClinicFlow\Services\PatientPhotoService::url((string) $p['avatar'])) ?>" alt="" loading="lazy" data-on-error="this.remove()"><?php endif; ?>
                                     <span><?= htmlspecialchars($initials) ?></span>
                                 </span>
                                 <div class="min-w-0">
