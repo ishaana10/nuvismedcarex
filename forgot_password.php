@@ -27,7 +27,7 @@ $email = sanitizeInput($_GET['email'] ?? '');
 </head>
 <body class="min-h-full font-sans text-slate-900 bg-background">
 <div class="min-h-screen flex flex-col px-6 sm:px-12 py-8">
-    <div><a href="login.php"><img src="assets/images/medix_logo.webp" alt="Medix by Nuvis Technologies" width="1200" height="408" class="nx-brandlogo nx-brandlogo-sm"></a></div>
+    <div><a href="login.php"><img src="assets/images/medix_logo.webp" alt="Medix by Nuvis Technologies" width="1200" height="507" class="nx-brandlogo nx-brandlogo-sm"></a></div>
 
     <main class="flex-1 flex items-center">
         <div class="w-full max-w-[420px] mx-auto py-10">
