@@ -82,7 +82,9 @@ final class PatientPhotoService
     {
         $avatar = (string) $avatar;
         if ($avatar === '') return '';
-        return str_starts_with($avatar, self::DIR . '/') ? 'media.php?p=' . rawurlencode($avatar) : $avatar;
+        // Only photos stored here are shown. An address on another site (old demo data) is never loaded:
+        // this site's security policy blocks it, so it would only leave a broken picture.
+        return str_starts_with($avatar, self::DIR . '/') ? 'media.php?p=' . rawurlencode($avatar) : '';
     }
 
     private function deleteFile(string $rel): void

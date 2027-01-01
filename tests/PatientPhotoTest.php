@@ -91,6 +91,7 @@ final class PatientPhotoTest extends TestCase
     {
         $this::assertSame('media.php?p=uploads%2Fpatient_photos%2Fp_x.jpg', PatientPhotoService::url('uploads/patient_photos/p_x.jpg'));
         $this::assertSame('', PatientPhotoService::url(null));
+        $this::assertSame('', PatientPhotoService::url('https://images.unsplash.com/photo-1.jpg'), 'addresses on other sites are never loaded');
         $media = (string) file_get_contents(__DIR__ . '/../media.php');
         $this::assertStringContainsString('patient_photos', $media);
         $this::assertMatchesRegularExpression('/FROM patients WHERE tenant_id = \? AND avatar = \?/', $media);
