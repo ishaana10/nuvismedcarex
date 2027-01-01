@@ -111,7 +111,7 @@ class EmailService {
      *
      * @return array{success:bool, error?:string, message?:string, transcript?:string}
      */
-    public function sendSmtpEmail(string $recipient, string $subject, string $htmlBody, array $smtpConfig): array {
+    public function sendSmtpEmail(string $recipient, string $subject, string $htmlBody, array $smtpConfig, array $attachments = []): array {
         $host = trim($smtpConfig['smtp_host'] ?? '');
         $port = (int) ($smtpConfig['smtp_port'] ?? 587);
         $user = trim($smtpConfig['smtp_user'] ?? '');
@@ -224,7 +224,7 @@ class EmailService {
             return $fail('The server would not accept the message: ' . trim($resp));
         }
 
-        $message = $this->buildMessage($recipient, $subject, $htmlBody, $from, $fromName, $replyTo, $host);
+        $message = $this->buildMessage($recipient, $subject, $htmlBody, $from, $fromName, $replyTo, $host, $attachments);
         fwrite($socket, $message . "\r\n.\r\n");
         $transcript[] = '> [message body]';
         $resp = $read();
@@ -238,7 +238,10 @@ class EmailService {
     }
 
     /** RFC-compliant message: encoded headers, and body lines starting with "." doubled. */
-    private function buildMessage(string $recipient, string $subject, string $htmlBody, string $from, string $fromName, string $replyTo, string $host): string {
+    /**
+     * @param list<array{filename:string, content:string, type?:string}> $attachments files to attach (raw bytes)
+     */
+    public function buildMessage(string $recipient, string $subject, string $htmlBody, string $from, string $fromName, string $replyTo, string $host, array $attachments = []): string {
         $encode = static fn(string $v): string => '=?UTF-8?B?' . base64_encode($v) . '?=';
         // Gmail and Outlook drop images embedded as data: URIs, so turn each one into an
         // inline attachment referenced by cid: (multipart/related). This is how the
@@ -262,17 +265,44 @@ class EmailService {
             'To: <' . $recipient . '>',
             'Subject: ' . $encode($subject),
             'MIME-Version: 1.0',
-            $inline
-                ? 'Content-Type: multipart/related; type="text/html"; boundary="' . $boundary . '"'
-                : 'Content-Type: text/html; charset=UTF-8',
-            'Content-Transfer-Encoding: 8bit',
+            $attachments
+                ? 'Content-Type: multipart/mixed; boundary="' . $boundary . '"'
+                : ($inline
+                    ? 'Content-Type: multipart/related; type="text/html"; boundary="' . $boundary . '"'
+                    : 'Content-Type: text/html; charset=UTF-8'),
+            $attachments ? null : 'Content-Transfer-Encoding: 8bit',
             'X-Mailer: Medix',
         ];
+        $headers = array_values(array_filter($headers, static fn($h) => $h !== null));
         if ($replyTo !== '' && filter_var($replyTo, FILTER_VALIDATE_EMAIL)) {
             $headers[] = 'Reply-To: <' . $replyTo . '>';
         }
 
-        if ($inline) {
+        if ($attachments) {
+            // multipart/mixed: the page (with its inline pictures, if any) first, then each file
+            $alt = '=_nuvis_rel_' . bin2hex(random_bytes(6));
+            $html = '';
+            if ($inline) {
+                $html = "--{$boundary}\r\nContent-Type: multipart/related; type=\"text/html\"; boundary=\"{$alt}\"\r\n\r\n"
+                    . "--{$alt}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n" . $htmlBody . "\r\n";
+                foreach ($inline as $i => $img) {
+                    $html .= "--{$alt}\r\nContent-Type: {$img['type']}\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <{$img['cid']}>\r\n"
+                        . "Content-Disposition: inline; filename=\"image" . ($i + 1) . '.' . substr($img['type'], 6) . "\"\r\n\r\n"
+                        . chunk_split($img['data'], 76, "\r\n");
+                }
+                $html .= "--{$alt}--\r\n";
+            } else {
+                $html = "--{$boundary}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n" . $htmlBody . "\r\n";
+            }
+            foreach ($attachments as $a) {
+                $name = preg_replace('/[^A-Za-z0-9._ -]+/', '_', (string) ($a['filename'] ?? 'attachment'));
+                $type = (string) ($a['type'] ?? 'application/pdf');
+                $html .= "--{$boundary}\r\nContent-Type: {$type}; name=\"{$name}\"\r\nContent-Transfer-Encoding: base64\r\n"
+                    . "Content-Disposition: attachment; filename=\"{$name}\"\r\n\r\n"
+                    . chunk_split(base64_encode((string) $a['content']), 76, "\r\n");
+            }
+            $htmlBody = $html . "--{$boundary}--\r\n";
+        } elseif ($inline) {
             $htmlBody = "--{$boundary}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n"
                 . $htmlBody . "\r\n";
             foreach ($inline as $i => $img) {
@@ -328,7 +358,7 @@ class EmailService {
     /**
      * Dispatch email with fallback and record entry in email_logs
      */
-    public function sendDocumentEmail(string $recipientEmail, string $subject, string $htmlBody, string $documentType = 'general', ?string $documentId = null): bool {
+    public function sendDocumentEmail(string $recipientEmail, string $subject, string $htmlBody, string $documentType = 'general', ?string $documentId = null, array $attachments = []): bool {
         $tenantId = TenantContext::getTenantId();
 
         if (empty($recipientEmail) || !filter_var($recipientEmail, FILTER_VALIDATE_EMAIL)) {
@@ -352,8 +382,8 @@ class EmailService {
         }
 
         $res = $this->transport
-            ? ($this->transport)($recipientEmail, $subject, $htmlBody, $smtpConfig)
-            : $this->sendSmtpEmail($recipientEmail, $subject, $htmlBody, $smtpConfig);
+            ? ($this->transport)($recipientEmail, $subject, $htmlBody, $smtpConfig, $attachments)
+            : $this->sendSmtpEmail($recipientEmail, $subject, $htmlBody, $smtpConfig, $attachments);
         $this->logEmailResult(
             $tenantId, $recipientEmail, $subject, $documentType, $documentId,
             $res['success'] ? 'Sent' : 'Failed',
