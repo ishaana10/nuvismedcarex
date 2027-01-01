@@ -140,4 +140,48 @@ final class DocumentPdfTest extends TestCase
         $this::assertStringContainsString('multipart/related', $msg);
         $this::assertStringContainsString('src=\'cid:', $msg);
     }
+
+    private function invoice(): void
+    {
+        $this->pdo->exec("INSERT INTO invoices (id,tenant_id,invoice_number,patient_id,patient_name,patient_mrn,service_date,due_date,amount,status,insurance_covered,patient_owed,invoice_type,transaction_type,cashier,total_tax) VALUES ('i1','c1','INV-1','p1','Ana Ravu','M1','2027-01-01','2027-01-31',72.6,'Paid',0,0,'Normal','Sale','Front desk',0)");
+        $this->pdo->exec("INSERT INTO invoice_items (id,tenant_id,invoice_id,name,quantity,unit_price,total_price,tax_amount) VALUES ('t1','c1','i1','General consultation',1,72.6,72.6,0)");
+    }
+
+    public function testInvoicePdfHasItemsAndTotals(): void
+    {
+        $this->invoice();
+        $r = $this->svc()->invoice('INV-1');
+        foreach (['Ana Ravu', 'General consultation', '72.60', 'INV-1'] as $needle) { $this::assertStringContainsString($needle, $r['bytes']); }
+        $this::assertSame('Invoice-INV-1.pdf', $r['filename']);
+    }
+
+    public function testReceiptPdfShowsWhatWasPaid(): void
+    {
+        $this->invoice();
+        $r = $this->svc()->receipt('i1');
+        $this::assertStringContainsString('Amount paid', $r['bytes']);
+        $this::assertStringContainsString('72.60', $r['bytes']);
+    }
+
+    public function testCannotBuildAnotherClinicsInvoiceOrReceipt(): void
+    {
+        $this->invoice();
+        foreach (['invoice', 'receipt'] as $kind) {
+            try { $this->svc('c2')->$kind('i1'); $this::fail("$kind leaked across clinics"); }
+            catch (\RuntimeException $e) { $this::assertStringContainsString('not found', $e->getMessage()); }
+        }
+    }
+
+    public function testBillingEmailsAttachThePdfAndSurviveWithoutIt(): void
+    {
+        $this->invoice();
+        \ClinicFlow\Shared\TenantContext::setTenantId('c1');
+        $mail = new EmailService($this->pdo);
+        $m = new \ReflectionMethod($mail, 'billingPdf'); $m->setAccessible(true);
+        $att = $m->invoke($mail, 'receipt', 'i1');
+        $this::assertCount(1, $att);
+        $this::assertSame('application/pdf', $att[0]['type']);
+        $this::assertStringStartsWith('%PDF', $att[0]['content']);
+        $this::assertSame([], $m->invoke($mail, 'invoice', 'no-such-invoice'), 'a missing invoice must not stop the email');
+    }
 }

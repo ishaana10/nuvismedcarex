@@ -28,6 +28,12 @@ function nxBuildDocumentPdf(PDO $pdo, string $docType, string $docId, string $pa
         case 'medical_certificate':
             return $builder->certificate($docId) + ['verify' => null];
 
+        case 'invoice':
+            return $builder->invoice($docId) + ['verify' => null];
+
+        case 'receipt':
+            return $builder->receipt($docId) + ['verify' => null];
+
         case 'prescription':
             if ($patientId === '' && strpos($docId, 'RX-') === 0) {
                 $st = $pdo->prepare('SELECT id FROM patients WHERE mrn = ? AND tenant_id = ?');

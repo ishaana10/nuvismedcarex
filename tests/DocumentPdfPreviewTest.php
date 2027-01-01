@@ -13,18 +13,19 @@ final class DocumentPdfPreviewTest extends TestCase
 
     public function testEveryPrintPageHasAPreviewButtonAndTheWindow(): void
     {
-        foreach (['print_medical_certificate.php', 'print_prescription.php', 'print_lab_order.php'] as $f) {
+        foreach (['print_medical_certificate.php', 'print_prescription.php', 'print_lab_order.php', 'print_invoice.php', 'print_receipt.php'] as $f) {
             $src = (string) file_get_contents("{$this->root}/$f");
             $this::assertStringContainsString('data-nx-pdf="actions/document_pdf.php?type=', $src, $f);
             $this::assertStringContainsString("includes/pdf_preview.php", $src, $f);
         }
     }
 
-    public function testPdfEndpointNeedsTheSamePermissionAsEmailing(): void
+    public function testPdfEndpointChecksAccessByKindOfDocument(): void
     {
-        $src = (string) file_get_contents("{$this->root}/includes/access.php");
-        $this::assertMatchesRegularExpression("#'actions/document_pdf.php'\s*=>\s*\['encounters', 'view'\]#", $src);
-        $this::assertStringContainsString('requireAuth()', (string) file_get_contents("{$this->root}/actions/document_pdf.php"));
+        $src = (string) file_get_contents("{$this->root}/actions/document_pdf.php");
+        $this::assertStringContainsString('requireAuth()', $src);
+        $this::assertStringContainsString("nxCan(\$module, 'view')", $src);
+        $this::assertStringContainsString("['invoice', 'receipt'], true) ? 'billing' : 'encounters'", $src);
     }
 
     public function testEmailAndPreviewBuildTheSameFile(): void
@@ -35,7 +36,7 @@ final class DocumentPdfPreviewTest extends TestCase
 
     public function testPdfIsNeverWrittenToDisk(): void
     {
-        foreach (['actions/document_pdf.php', 'actions/send_email.php', 'includes/document_pdf.php', 'src/Services/DocumentPdfService.php'] as $f) {
+        foreach (['actions/document_pdf.php', 'actions/send_email.php', 'includes/document_pdf.php', 'src/Services/DocumentPdfService.php', 'src/Services/EmailService.php'] as $f) {
             $src = (string) file_get_contents("{$this->root}/$f");
             $this::assertDoesNotMatchRegularExpression('/file_put_contents|fopen\(|tempnam|move_uploaded_file/', $src, $f);
         }
