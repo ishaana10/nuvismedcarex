@@ -86,6 +86,39 @@ class PrescriptionVerificationTest extends TestCase {
         $this->assertEquals('3x daily', $details['prescriptions'][0]['frequency']);
     }
 
+    public function testLinkMadeFromAnActionsScriptStillPointsAtThePublicPage(): void {
+        $service = new PrescriptionVerificationService();
+        $_SERVER['HTTP_HOST'] = 'ict-fj.com';
+        foreach (['/NuvisMedCareX/actions/document_pdf.php', '/NuvisMedCareX/actions/send_email.php', '/NuvisMedCareX/api/x.php'] as $script) {
+            $_SERVER['SCRIPT_NAME'] = $script;
+            $this->assertEquals('http://ict-fj.com/NuvisMedCareX/verify_prescription.php?token=T1', $service->getVerificationUrl('T1'), $script);
+        }
+        $_SERVER['SCRIPT_NAME'] = '/actions/document_pdf.php';
+        $this->assertEquals('http://ict-fj.com/verify_prescription.php?token=T1', $service->getVerificationUrl('T1'));
+        unset($_SERVER['HTTP_HOST'], $_SERVER['SCRIPT_NAME']);
+    }
+
+    public function testOldLinksWithActionsInThemAreRedirected(): void {
+        $src = (string) file_get_contents(__DIR__ . '/../actions/verify_prescription.php');
+        $this->assertStringContainsString("'Location: ../verify_prescription.php'", $src);
+        $this->assertStringNotContainsString('SessionBootstrap', $src);
+        $this->assertStringContainsString('[A-Za-z0-9_-]{1,64}', $src);
+    }
+
+    public function testVerificationShowsTheWholePrescription(): void {
+        $service = new PrescriptionVerificationService();
+        $details = $service->getVerificationDetails($this->pdo, $service->getOrCreateToken($this->pdo, 'tenant-test', 'pat-test-1', 'visit-100'));
+        foreach (['title', 'footer_note', 'date_format', 'prescribed_at', 'diagnoses'] as $k) {
+            $this->assertArrayHasKey($k, $details, $k);
+        }
+        $this->assertSame('Male', $details['patient']['gender']);
+        $this->assertNotSame('', $details['title']);
+        $page = (string) file_get_contents(__DIR__ . '/../verify_prescription.php');
+        foreach (["details['title']", "details['prescribed_at']", "details['diagnoses']", "details['footer_note']", "details['doctor']['prc_number']"] as $needle) {
+            $this->assertStringContainsString($needle, $page, $needle);
+        }
+    }
+
     public function testInvalidTokenResolution(): void {
         $service = new PrescriptionVerificationService();
 

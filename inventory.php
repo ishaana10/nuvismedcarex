@@ -119,7 +119,7 @@ $csrfToken = getCsrfToken();
     <?php endforeach; ?>
 </div>
 
-<nav class="mb-6 -mx-1 overflow-x-auto" aria-label="Inventory views">
+<nav class="nx-tabs-scroll mb-6 -mx-1 overflow-x-auto" aria-label="Inventory views">
     <ul class="flex gap-1 px-1 border-b border-slate-200 min-w-max">
         <?php foreach ([
             'stock'   => ['Stock', 'inventory_2', null],

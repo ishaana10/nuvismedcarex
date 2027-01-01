@@ -68,6 +68,10 @@ class PrescriptionVerificationService
 
         $scriptName = $_SERVER['SCRIPT_NAME'] ?? $_SERVER['PHP_SELF'] ?? '/index.php';
         $dir = dirname($scriptName);
+        // Links are also made while building PDFs and emails from scripts in actions/ or api/, but the
+        // public page lives at the application root; a link with /actions/ in it is a 404.
+        $dir = preg_replace('#/(actions|api)$#', '', str_replace('\\', '/', $dir)) ?? $dir;
+        if ($dir === '') { $dir = '/'; }
         $basePath = ($dir === '/' || $dir === '\\') ? '' : rtrim(str_replace('\\', '/', $dir), '/');
 
         return "{$protocol}://{$host}{$basePath}/verify_prescription.php?token=" . urlencode($token);
@@ -138,6 +142,15 @@ class PrescriptionVerificationService
         $soap = $soapStmt->fetch(PDO::FETCH_ASSOC);
         $assessmentCodes = json_decode($soap['assessment_codes'] ?? '[]', true) ?: [];
 
+        // The same wording the printed prescription uses (the clinic's template settings)
+        $tpl = (new DocumentTemplateSettings($pdo, (string) $tenantId))->load('prescription');
+        $diagnoses = [];
+        foreach ($assessmentCodes as $c) {
+            $line = trim(($c['code'] ?? '') . ' - ' . ($c['label'] ?? ''), ' -');
+            if ($line !== '') { $diagnoses[] = $line; }
+        }
+        $firstRx = $prescriptions[0]['created_at'] ?? null;
+
         return [
             'valid' => true,
             'token' => $token,
@@ -147,6 +160,7 @@ class PrescriptionVerificationService
                 'name' => $patient['first_name'] . ' ' . $patient['last_name'],
                 'mrn' => $patient['mrn'],
                 'dob' => $patient['dob'],
+                'gender' => $patient['gender'] ?? '',
                 'allergies' => $patient['known_allergies'] ?: 'NKDA'
             ],
             'clinic' => [
@@ -154,8 +168,14 @@ class PrescriptionVerificationService
                 'address' => $issuingClinic['address'],
                 'phone' => $issuingClinic['phone'],
                 'email' => $issuingClinic['email'],
-                'disclaimer' => $settings['rx_disclaimer'] ?? 'Notice: This prescription is valid for 30 days from date of issue unless specified otherwise.'
+                'website' => $issuingClinic['website'] ?? ($settings['clinic_website'] ?? ''),
+                'disclaimer' => ($tpl['disclaimer'] ?? '') ?: ($settings['rx_disclaimer'] ?? 'Notice: This prescription is valid for 30 days from date of issue unless specified otherwise.')
             ],
+            'title' => ($tpl['header_title'] ?? '') ?: 'OFFICIAL MEDICAL PRESCRIPTION',
+            'footer_note' => (string) ($tpl['footer_note'] ?? ''),
+            'date_format' => ($tpl['date_format'] ?? '') ?: 'M d, Y',
+            'prescribed_at' => $firstRx ?: $verification['created_at'],
+            'diagnoses' => $diagnoses,
             'doctor' => [
                 'name' => $attendingDoc['name'],
                 'specialty' => $attendingDoc['specialty'],

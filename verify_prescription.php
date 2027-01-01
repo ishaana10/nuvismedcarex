@@ -62,10 +62,10 @@ $details = !empty($token) ? $verificationService->getVerificationDetails($pdo, $
                 <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-800 mb-1">
                     Verified Authentic
                 </span>
-                <h2 class="text-lg font-bold text-emerald-950">Official Clinical Prescription</h2>
+                <h2 class="text-lg font-bold text-emerald-950">This prescription is genuine</h2>
                 <p class="text-xs text-emerald-700 mt-0.5">
-                    Token: <span class="font-mono font-semibold"><?= htmlspecialchars($details['token']) ?></span>
-                    • Issued: <?= htmlspecialchars(date('M d, Y h:i A', strtotime($details['issued_at']))) ?>
+                    Verification code: <span class="font-mono font-semibold"><?= htmlspecialchars($details['token']) ?></span>
+                    • Link created: <?= htmlspecialchars(date('M d, Y h:i A', strtotime($details['issued_at']))) ?>
                 </p>
             </div>
         </div>
@@ -76,9 +76,15 @@ $details = !empty($token) ? $verificationService->getVerificationDetails($pdo, $
                 <div>
                     <h3 class="text-base font-bold text-slate-900"><?= htmlspecialchars($details['clinic']['name']) ?></h3>
                     <p class="text-xs text-slate-500 mt-0.5"><?= htmlspecialchars($details['clinic']['address']) ?></p>
-                    <p class="text-xs text-slate-500">Phone: <?= htmlspecialchars($details['clinic']['phone']) ?> • Email: <?= htmlspecialchars($details['clinic']['email']) ?></p>
+                    <p class="text-xs text-slate-500">Phone: <?= htmlspecialchars($details['clinic']['phone']) ?> • Email: <?= htmlspecialchars($details['clinic']['email']) ?><?= !empty($details['clinic']['website']) ? ' • ' . htmlspecialchars($details['clinic']['website']) : '' ?></p>
+                </div>
+                <div class="text-right">
+                    <span class="text-2xl font-serif font-bold text-slate-700" aria-hidden="true">&#8478;</span>
+                    <p class="text-xs text-slate-500 font-mono mt-1">Date: <?= htmlspecialchars(date($details['date_format'], strtotime((string) $details['prescribed_at']))) ?></p>
                 </div>
             </div>
+
+            <h2 class="text-center text-xs font-bold uppercase tracking-widest text-slate-500 border-y border-slate-200 py-1.5"><?= htmlspecialchars($details['title']) ?></h2>
 
             <!-- Patient & Physician Grid -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
@@ -88,7 +94,7 @@ $details = !empty($token) ? $verificationService->getVerificationDetails($pdo, $
                     </p>
                     <p class="text-sm font-bold text-slate-900"><?= htmlspecialchars($details['patient']['name']) ?></p>
                     <p class="text-slate-600 mt-1">MRN: <span class="font-mono font-semibold text-slate-800"><?= htmlspecialchars($details['patient']['mrn']) ?></span></p>
-                    <p class="text-slate-600">DOB: <?= htmlspecialchars($details['patient']['dob']) ?></p>
+                    <p class="text-slate-600">DOB: <?= htmlspecialchars($details['patient']['dob']) ?><?= !empty($details['patient']['gender']) ? ' • ' . htmlspecialchars($details['patient']['gender']) : '' ?></p>
                     <?php if (\ClinicFlow\Services\PatientAge::isChild((string) $details['patient']['dob'])): ?>
                         <p class="text-slate-900 font-bold">Age: <?= htmlspecialchars(\ClinicFlow\Services\PatientAge::exact((string) $details['patient']['dob'])) ?></p>
                     <?php endif; ?>
@@ -105,10 +111,10 @@ $details = !empty($token) ? $verificationService->getVerificationDetails($pdo, $
                 </div>
             </div>
 
-            <?php if (!empty($details['assessment'])): ?>
+            <?php if (!empty($details['diagnoses'])): ?>
                 <div class="bg-blue-50 border border-blue-200 p-3 rounded-xl text-xs text-blue-900">
                     <p class="font-semibold text-[10px] uppercase tracking-wider text-blue-600 mb-0.5">ICD-10 Clinical Diagnosis</p>
-                    <p class="font-medium"><?= htmlspecialchars($details['assessment']) ?></p>
+                    <?php foreach ($details['diagnoses'] as $dx): ?><p class="font-medium"><?= htmlspecialchars($dx) ?></p><?php endforeach; ?>
                 </div>
             <?php endif; ?>
 
@@ -151,9 +157,19 @@ $details = !empty($token) ? $verificationService->getVerificationDetails($pdo, $
 
             <!-- Disclaimer -->
             <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
+                <?php if ($details['footer_note'] !== ''): ?><p><strong>Refill policy:</strong> <?= htmlspecialchars($details['footer_note']) ?></p><?php endif; ?>
                 <p class="font-semibold text-slate-700">Pharmacy Dispensing Notice:</p>
                 <p><?= htmlspecialchars($details['clinic']['disclaimer']) ?></p>
             </div>
+
+            <!-- Prescriber (as on the printed prescription) -->
+            <?php if (strpos((string) $details['doctor']['name'], 'Prescriber not recorded') !== 0): ?>
+            <div class="pt-4 border-t border-slate-300 text-xs text-right">
+                <p class="font-bold text-slate-900 text-sm"><?= htmlspecialchars($details['doctor']['name']) ?></p>
+                <?php if (!empty($details['doctor']['specialty'])): ?><p class="text-slate-600"><?= htmlspecialchars($details['doctor']['specialty']) ?></p><?php endif; ?>
+                <p class="text-slate-500 font-mono">Licence: <?= htmlspecialchars($details['doctor']['prc_number']) ?></p>
+            </div>
+            <?php endif; ?>
         </div>
 
     <?php else: ?>
