@@ -89,6 +89,13 @@ $stmt = $pdo->prepare("INSERT INTO patients (id, tenant_id, mrn, first_name, las
 }, 10001);
 
 \ClinicFlow\Services\PatientIdentifiers::save($pdo, $tenantId, $patientId, \ClinicFlow\Services\PatientIdentifiers::fromPost($_POST));
+if (\ClinicFlow\Services\PatientPhotoService::chosen($_FILES['patient_photo'] ?? []) && \ClinicFlow\Services\PatientPhotoService::problem($_FILES['patient_photo']) === null) {
+    try {
+        (new \ClinicFlow\Services\PatientPhotoService($pdo))->save((string) $_FILES['patient_photo']['tmp_name'], $tenantId, (string) $patientId);
+    } catch (\Throwable $e) {
+        error_log('[patient photo] ' . $e->getMessage());
+    }
+}
 (new \ClinicFlow\Services\ReferralSources($pdo, $tenantId))->setForPatient($patientId, $_POST['referral_source_id'] ?? null, $_POST['referral_contact_id'] ?? null);
 
 // Add to activity log

@@ -138,8 +138,8 @@ $clinicSettings = $settings;
     <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div class="flex items-center gap-4 min-w-0">
             <?php if (!empty($patient['avatar'])): ?>
-                <img src="<?= htmlspecialchars($patient['avatar']) ?>" class="w-16 h-16 rounded-2xl object-cover border-2 border-primary/20 shadow-xs" alt="Avatar">
-            <?php endif; /* no photo upload exists, so with no photo there is no empty tile taking room beside the name */ ?>
+                <img src="<?= htmlspecialchars(\ClinicFlow\Services\PatientPhotoService::url((string) $patient['avatar'])) ?>" class="w-16 h-16 rounded-2xl object-cover border-2 border-primary/20 shadow-xs" alt="Avatar">
+            <?php endif; /* no photo: nothing is reserved beside the name */ ?>
             <div>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <h1 class="text-2xl font-bold text-on-surface min-w-0 break-words"><?= htmlspecialchars($patient['first_name'] . ' ' . $patient['last_name']) ?></h1>
@@ -536,7 +536,7 @@ $clinicSettings = $settings;
             </button>
         </div>
 
-        <form action="actions/patient_update.php" method="POST" class="p-6 space-y-4 text-xs">
+        <form action="actions/patient_update.php" method="POST" enctype="multipart/form-data" class="p-6 space-y-4 text-xs">
             <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
             <input type="hidden" name="patient_id" value="<?= htmlspecialchars($patient['id']) ?>">
 

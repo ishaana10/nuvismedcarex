@@ -1,6 +1,6 @@
 <?php
 /**
- * Serves a doctor's signature, stamp or profile photo from uploads/.
+ * Serves a doctor's signature, stamp or profile photo, or a patient's photo, from uploads/.
  *
  * uploads/ is closed to direct web access, so these pictures cannot be fetched
  * by guessing a URL. This script lets a signed-in member of the same clinic
@@ -15,7 +15,7 @@ if (empty($_SESSION['authenticated'])) {
 }
 
 $path = (string) ($_GET['p'] ?? '');
-if (!preg_match('#^uploads/(signatures|stamps|avatars)/[A-Za-z0-9_.-]+\.(png|jpe?g|webp|gif|svg)$#i', $path)
+if (!preg_match('#^uploads/(signatures|stamps|avatars|patient_photos)/[A-Za-z0-9_.-]+\.(png|jpe?g|webp|gif|svg)$#i', $path)
     || str_contains($path, '..')) {
     http_response_code(404);
     exit;
@@ -28,8 +28,15 @@ $st = $pdo->prepare(
         AND (esignature = ? OR digital_stamp = ? OR avatar = ?) LIMIT 1'
 );
 $st->execute([$tenantId, $path, $path, $path]);
+$allowed = (bool) $st->fetchColumn();
+if (!$allowed && str_starts_with($path, 'uploads/patient_photos/')) {
+    // A patient's photo: only for a patient of this clinic
+    $ps = $pdo->prepare('SELECT 1 FROM patients WHERE tenant_id = ? AND avatar = ? LIMIT 1');
+    $ps->execute([$tenantId, $path]);
+    $allowed = (bool) $ps->fetchColumn();
+}
 $file = __DIR__ . '/' . $path;
-if (!$st->fetchColumn() || !is_file($file)) {
+if (!$allowed || !is_file($file)) {
     http_response_code(404);
     exit;
 }

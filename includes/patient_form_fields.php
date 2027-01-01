@@ -28,6 +28,19 @@ if (!$pfIds) $pfIds = [['type' => '', 'number' => '']];
 <!-- 1. Personal -->
 <div class="space-y-4">
     <h2 class="<?= $h2 ?>"><span class="material-symbols-outlined text-base">person</span><span>1. Personal & Demographics</span></h2>
+    <div class="flex flex-wrap items-center gap-4">
+        <?php if (!empty($pf['avatar'])): ?>
+            <img src="<?= htmlspecialchars(\ClinicFlow\Services\PatientPhotoService::url((string) $pf['avatar'])) ?>" alt="Current photo" class="w-16 h-16 rounded-2xl object-cover border border-outline-variant/40">
+        <?php endif; ?>
+        <div class="min-w-0 flex-1">
+            <label class="<?= $lbl ?>" for="<?= $pfKey ?>-photo">Photo <span class="font-normal text-outline">(optional)</span></label>
+            <input type="file" id="<?= $pfKey ?>-photo" name="patient_photo" accept="image/jpeg,image/png,image/webp" class="block w-full text-xs text-slate-600 file:mr-3 file:px-3 file:py-2 file:rounded-lg file:border-0 file:bg-slate-100 file:text-slate-700 file:font-semibold">
+            <p class="text-[11px] text-outline mt-1">JPG, PNG or WebP. It is made smaller automatically and is only shown to staff of this clinic.</p>
+            <?php if (!empty($pf['avatar'])): ?>
+                <label class="mt-2 inline-flex items-center gap-2 text-[11px] text-slate-600"><input type="checkbox" name="remove_patient_photo" value="1" class="rounded"> Remove the current photo</label>
+            <?php endif; ?>
+        </div>
+    </div>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
         <div>
             <label class="<?= $lbl ?>">First Name <span class="text-red-500">*</span></label>

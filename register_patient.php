@@ -18,7 +18,7 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- Registration Form Card -->
-    <form action="actions/patient_add.php" method="POST" class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-6 shadow-xs space-y-6">
+    <form action="actions/patient_add.php" method="POST" enctype="multipart/form-data" class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-6 shadow-xs space-y-6">
         <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
 
         <?php
