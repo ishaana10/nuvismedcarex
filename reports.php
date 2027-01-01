@@ -42,7 +42,7 @@ $fmt = static function ($value, string $type) use ($cur): string {
     </div>
 </div>
 
-<nav class="nx-report-tabs mb-4" aria-label="Choose a report">
+<nav class="nx-report-tabs nx-tabs-scroll mb-4" aria-label="Choose a report">
     <?php foreach ($rpCatalogue as $key => $def): ?>
         <a href="reports.php?<?= htmlspecialchars(http_build_query(array_filter(['report' => $key, 'preset' => $rpPreset, 'from' => $rpPreset === '' ? $rpFrom : null, 'to' => $rpPreset === '' ? $rpTo : null, 'location' => $rpLocationId]))) ?>"
            class="nx-report-tab <?= $key === $rpKey ? 'is-on' : '' ?>" <?= $key === $rpKey ? 'aria-current="page"' : '' ?>>

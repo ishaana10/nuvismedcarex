@@ -1116,3 +1116,34 @@ dialog.nx-email-dlg::backdrop { background: rgba(2, 6, 23, .6); }
 .nx-email-row button { font: inherit; font-weight: 600; padding: 9px 14px; border-radius: 9px; cursor: pointer; }
 .nx-email-cancel { border: 1px solid #d6dde6; background: #fff; color: #1e293b; }
 .nx-email-send { border: 0; background: #164487; color: #fff; }
+
+/* ---- Tab bars ----------------------------------------------------------------------------------
+   1. Keyboard focus is drawn INSIDE the tab. The bars scroll sideways, and a scrolling box also clips
+      the default outside outline, so a focused tab used to show no highlight at all.
+   2. The current tab gets a tinted pill, not only a colour change and a thin line.
+   3. A bar that is wider than the screen scrolls, shows a fade on the side that has more, and
+      opens with the current tab in view (assets/js/actions.js). Report tabs wrap on wide screens. */
+.nx-tabs-scroll a:focus-visible, .nx-admin-tabs a:focus-visible, .nx-report-tab:focus-visible, .nx-view-tab:focus-visible,
+.nx-tabpills a:focus-visible, #dev-tabs button:focus-visible {
+  outline: 2px solid rgb(var(--nx-ring)); outline-offset: -2px; border-radius: .625rem;
+  background: rgb(var(--c-blue-50, 239 246 255)); color: rgb(var(--c-blue-900, 30 58 138));
+}
+.nx-report-tab:focus-visible { border-radius: 9999px; }
+.nx-tabs-scroll > ul a { border-radius: .625rem; }
+.nx-tabs-scroll > ul a:hover { background: rgb(var(--c-slate-100)); }
+.nx-tabs-scroll > ul a[aria-current="page"] { background: rgb(var(--c-blue-50, 239 246 255)); }
+html.dark .nx-tabs-scroll > ul a[aria-current="page"] { background: rgb(255 255 255 / .08); color: #fff; }
+html.dark .nx-tabs-scroll a:focus-visible, html.dark .nx-admin-tabs a:focus-visible, html.dark #dev-tabs button:focus-visible { background: rgb(255 255 255 / .12); color: #fff; }
+.nx-tabs-scroll { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.nx-tabs-scroll::-webkit-scrollbar { display: none; }
+.nx-tabs-scroll[data-more~="end"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+.nx-tabs-scroll[data-more~="start"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
+.nx-tabs-scroll[data-more~="start"][data-more~="end"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+@media (min-width: 768px) {
+  .nx-report-tabs { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none !important; mask-image: none !important; }
+}
+/* Developer tabs: every tab stays reachable on a phone */
+#dev-tabs { display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: .25rem; }
+#dev-tabs > button { margin: 0 !important; white-space: nowrap; flex: 0 0 auto; }
+@media (max-width: 767px) { #dev-tabs { flex-wrap: nowrap; overflow-x: auto; } }
+@media (min-width: 768px) { #dev-tabs.nx-tabs-scroll { overflow: visible; -webkit-mask-image: none !important; mask-image: none !important; } }

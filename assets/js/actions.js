@@ -357,6 +357,33 @@
     }, false);
   })();
 
+
+  // Tab bars wider than the screen (.nx-tabs-scroll): open with the current tab in view and mark which
+  // side still has tabs hidden, so the fade on that side tells people to scroll.
+  (function () {
+    function mark(bar) {
+      var more = [];
+      if (bar.scrollLeft > 4) more.push('start');
+      if (bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 4) more.push('end');
+      if (more.length) bar.setAttribute('data-more', more.join(' ')); else bar.removeAttribute('data-more');
+    }
+    function init() {
+      var bars = document.querySelectorAll('.nx-tabs-scroll');
+      for (var i = 0; i < bars.length; i++) (function (bar) {
+        var cur = bar.querySelector('[aria-current="page"]');
+        if (cur && bar.scrollWidth > bar.clientWidth) {
+          var cr = cur.getBoundingClientRect(), br = bar.getBoundingClientRect();
+          bar.scrollLeft = Math.max(0, bar.scrollLeft + (cr.left - br.left) - (br.width - cr.width) / 2);
+        }
+        mark(bar);
+        bar.addEventListener('scroll', function () { mark(bar); }, { passive: true });
+        bar.addEventListener('focusin', function () { window.setTimeout(function () { mark(bar); }, 200); });
+      })(bars[i]);
+      window.addEventListener('resize', function () { for (var j = 0; j < bars.length; j++) mark(bars[j]); });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+
   ['click', 'change', 'input', 'submit', 'keyup'].forEach(function (t) { document.addEventListener(t, handle, false); });
   document.addEventListener('error', handle, true);
 })();

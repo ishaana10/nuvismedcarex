@@ -322,7 +322,7 @@ if ($action === 'edit' && !empty($editApptId)) {
     <?php include __DIR__ . '/includes/appointment_calendar.php'; ?>
 <?php else: ?>
 <!-- Navigation Tabs: Active vs Completed -->
-<div class="flex flex-wrap items-center gap-2 mb-4 border-b border-outline-variant/30 pb-2">
+<div class="nx-tabpills flex flex-wrap items-center gap-2 mb-4 border-b border-outline-variant/30 pb-2">
     <a href="appointment.php?tab=active" class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 <?= $tab === 'active' ? 'bg-primary text-white shadow-xs' : 'bg-surface-container-low text-slate-600 hover:bg-surface-container' ?>">
         <span class="material-symbols-outlined text-sm">schedule</span>
         <span>Active / Upcoming (<?= $activeCount ?>)</span>
