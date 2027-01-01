@@ -310,6 +310,53 @@
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { var m = modal(); if (m && !m.hidden) close(); } }, false);
   })();
 
+
+  // Row action menus (<details class="nx-rowmenu">): the list sits in a scrolling box, so the open menu is
+  // placed on the screen next to its button; it closes on another click, Escape or scrolling.
+  (function () {
+    function closeAll(except) {
+      var o = document.querySelectorAll('details.nx-rowmenu[open]');
+      for (var i = 0; i < o.length; i++) if (o[i] !== except) o[i].removeAttribute('open');
+    }
+    document.addEventListener('toggle', function (ev) {
+      var d = ev.target;
+      if (!d || !d.classList || !d.classList.contains('nx-rowmenu') || !d.open) return;
+      closeAll(d);
+      var b = d.querySelector('summary').getBoundingClientRect(), p = d.querySelector('.nx-rowmenu-panel');
+      var h = p.offsetHeight, w = p.offsetWidth;
+      var top = b.bottom + 4; if (top + h > window.innerHeight - 8) top = Math.max(8, b.top - h - 4);
+      var left = Math.min(Math.max(8, b.right - w), window.innerWidth - w - 8);
+      p.style.top = top + 'px'; p.style.left = left + 'px';
+      var first = p.querySelector('a,button'); if (first) first.focus();
+    }, true);
+    document.addEventListener('click', function (ev) {
+      var inside = ev.target && ev.target.closest ? ev.target.closest('details.nx-rowmenu') : null;
+      if (!inside || ev.target.closest('.nx-rowmenu-panel a, .nx-rowmenu-panel button')) closeAll(null);
+    }, false);
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeAll(null); }, false);
+    window.addEventListener('scroll', function () { closeAll(null); }, true);
+  })();
+
+  // <button data-nx-email-kind="invoice|receipt"> opens the "send by email" window (billing list).
+  (function () {
+    var ACTION = { invoice: 'actions/send_invoice_email.php', receipt: 'actions/send_receipt_email.php' };
+    document.addEventListener('click', function (ev) {
+      var dlg = document.getElementById('nx-email-dlg'); if (!dlg) return;
+      var t = ev.target && ev.target.closest ? ev.target.closest('[data-nx-email-kind],[data-nx-email-close]') : null;
+      if (!t) return;
+      if (t.hasAttribute('data-nx-email-close')) { dlg.close(); return; }
+      var kind = t.getAttribute('data-nx-email-kind');
+      if (!ACTION[kind]) return;
+      var f = document.getElementById('nx-email-form');
+      f.setAttribute('action', ACTION[kind]);
+      f.elements['invoice_id'].value = t.getAttribute('data-nx-email-invoice') || '';
+      f.elements['email'].value = t.getAttribute('data-nx-email-to') || '';
+      document.getElementById('nx-email-title').textContent = 'Email ' + (t.getAttribute('data-nx-email-label') || kind);
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+      f.elements['email'].focus();
+    }, false);
+  })();
+
   ['click', 'change', 'input', 'submit', 'keyup'].forEach(function (t) { document.addEventListener(t, handle, false); });
   document.addEventListener('error', handle, true);
 })();

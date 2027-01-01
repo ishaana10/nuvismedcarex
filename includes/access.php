@@ -86,6 +86,7 @@ if (!function_exists('nxAccess')) {
         'actions/report_export.php'        => ['billing', 'view'],
         'print_insurance_report.php'      => ['billing', 'view'],
         'actions/send_receipt_email.php'  => ['billing', 'view'],
+        'actions/send_invoice_email.php'  => ['billing', 'view'],
         'print_invoice.php'               => ['billing', 'view'],
         'print_receipt.php'               => ['billing', 'view'],
         'print_zreport.php'               => ['billing', 'view'],

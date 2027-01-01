@@ -36,6 +36,16 @@ $totalInvoicesCount = count($invoices);
 $paginationInvoices = getPaginationParams(10, [5, 10, 25, 50, 100], $pdo);
 $paginatedInvoices = array_slice($invoices, $paginationInvoices['offset'], $paginationInvoices['limit']);
 
+// Patients' email addresses for the rows on this page (pre-fills the "Send email" window)
+$rowPatientEmails = [];
+$rowPatientIds = array_values(array_unique(array_filter(array_column($paginatedInvoices, 'patient_id'))));
+if ($rowPatientIds) {
+    $ph = implode(',', array_fill(0, count($rowPatientIds), '?'));
+    $emStmt = $pdo->prepare("SELECT id, email FROM patients WHERE tenant_id = ? AND id IN ($ph)");
+    $emStmt->execute(array_merge([$currentTenantId], $rowPatientIds));
+    foreach ($emStmt->fetchAll() as $r) { $rowPatientEmails[$r['id']] = (string) ($r['email'] ?? ''); }
+}
+
 // Which period the Z-Report covers (validated, and shared with the printable
 // version and the CSV export)
 require_once __DIR__ . '/includes/zreport_query.php';
@@ -202,18 +212,27 @@ foreach ($invoices as $inv) {
                                 <?= htmlspecialchars($inv['status']) ?>
                             </span>
                         </td>
-                        <td class="py-3 px-3 text-right space-x-1 whitespace-nowrap">
-                            <a href="print_invoice.php?id=<?= htmlspecialchars($inv['id']) ?>" target="_blank" class="inline-block px-2.5 py-1 bg-surface-container-high text-primary rounded-lg text-[11px] font-semibold hover:bg-surface-container-highest transition">
-                                View Invoice
-                            </a>
-                            <?php if ($inv['status'] === 'Paid'): ?>
-                                <a href="print_receipt.php?id=<?= htmlspecialchars($inv['id']) ?>" target="_blank" class="inline-block px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-[11px] font-semibold hover:bg-emerald-200 transition">
-                                    Receipt
-                                </a>
-                                <a href="actions/send_receipt_email.php?invoice_id=<?= htmlspecialchars($inv['id']) ?>" data-nx-confirm="Send payment receipt via email to patient?" class="inline-block px-2 py-1 bg-blue-100 text-blue-800 rounded-lg text-[11px] font-semibold hover:bg-blue-200 transition" title="Email Receipt">
-                                    Email
-                                </a>
-                            <?php endif; ?>
+                        <td class="py-3 px-3 text-right whitespace-nowrap">
+                            <?php
+                            $rid = (string) $inv['id'];
+                            $rno = (string) $inv['invoice_number'];
+                            $rmail = htmlspecialchars($rowPatientEmails[$inv['patient_id'] ?? ''] ?? '');
+                            $isPaid = $inv['status'] === 'Paid';
+                            ?>
+                            <details class="nx-rowmenu">
+                                <summary class="nx-rowmenu-btn" aria-label="Actions for invoice <?= htmlspecialchars($rno) ?>">Actions <span aria-hidden="true">&#9662;</span></summary>
+                                <div class="nx-rowmenu-panel" role="menu">
+                                    <a role="menuitem" href="print_invoice.php?id=<?= urlencode($rid) ?>" target="_blank" rel="noopener">View invoice</a>
+                                    <button type="button" role="menuitem" data-nx-pdf="actions/document_pdf.php?type=invoice&amp;id=<?= urlencode($rid) ?>" data-nx-pdf-title="Invoice <?= htmlspecialchars($rno) ?>">Invoice PDF</button>
+                                    <button type="button" role="menuitem" data-nx-email-kind="invoice" data-nx-email-invoice="<?= htmlspecialchars($rid) ?>" data-nx-email-to="<?= $rmail ?>" data-nx-email-label="invoice <?= htmlspecialchars($rno) ?>">Send invoice by email</button>
+                                    <?php if ($isPaid): ?>
+                                        <hr>
+                                        <a role="menuitem" href="print_receipt.php?id=<?= urlencode($rid) ?>" target="_blank" rel="noopener">View receipt</a>
+                                        <button type="button" role="menuitem" data-nx-pdf="actions/document_pdf.php?type=receipt&amp;id=<?= urlencode($rid) ?>" data-nx-pdf-title="Receipt for <?= htmlspecialchars($rno) ?>">Receipt PDF</button>
+                                        <button type="button" role="menuitem" data-nx-email-kind="receipt" data-nx-email-invoice="<?= htmlspecialchars($rid) ?>" data-nx-email-to="<?= $rmail ?>" data-nx-email-label="receipt for <?= htmlspecialchars($rno) ?>">Send receipt by email</button>
+                                    <?php endif; ?>
+                                </div>
+                            </details>
                         </td>
                     </tr>
                 <?php endforeach; ?>
@@ -1238,5 +1257,22 @@ function addInvoiceRow() {
     recalculateBillingInvoiceTotals();
 }
 </script>
+
+
+<dialog id="nx-email-dlg" class="nx-email-dlg">
+    <form id="nx-email-form" method="POST" action="actions/send_invoice_email.php">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken()) ?>">
+        <input type="hidden" name="invoice_id" value="">
+        <h2 id="nx-email-title">Send by email</h2>
+        <label for="nx-email-addr">Patient's email</label>
+        <input id="nx-email-addr" type="email" name="email" required placeholder="name@example.com" autocomplete="off">
+        <p>The document is attached as a PDF.</p>
+        <div class="nx-email-row">
+            <button type="button" class="nx-email-cancel" data-nx-email-close>Cancel</button>
+            <button type="submit" class="nx-email-send">Send email</button>
+        </div>
+    </form>
+</dialog>
+<?php require __DIR__ . '/includes/pdf_preview.php'; ?>
 
 <?php include __DIR__ . '/includes/footer.php'; ?>
