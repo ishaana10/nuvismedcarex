@@ -398,14 +398,15 @@ html.dark select option { background: rgb(var(--nx-card)); color: rgb(var(--c-sl
 }
 .nx-rail-cta:hover { background: rgb(var(--c-emerald-600)); }
 
-html.nx-sidebar-collapsed .nx-rail { width: 72px; }
-html.nx-sidebar-collapsed .nx-rail .nx-label,
-html.nx-sidebar-collapsed .nx-rail .nx-rail-group span,
-html.nx-sidebar-collapsed .nx-rail .nx-count { display: none; }
-html.nx-sidebar-collapsed .nx-rail .nx-rail-group { padding: .9rem 0 .3rem; text-align: center; }
-html.nx-sidebar-collapsed .nx-rail .nx-rail-group::after { content: ""; display: block; height: 1px; margin: 0 1.25rem; background: rgb(255 255 255 / .08); }
-html.nx-sidebar-collapsed .nx-rail-link { justify-content: center; padding: .6rem 0; }
-html.nx-sidebar-collapsed .nx-rail-cta { padding: .6rem 0; margin-inline: .75rem; }
+/* Collapsing is a desktop choice: it must never shrink the phone drawer */
+html.nx-sidebar-collapsed .desktop-sidebar.nx-rail { width: 72px; }
+html.nx-sidebar-collapsed .desktop-sidebar .nx-label,
+html.nx-sidebar-collapsed .desktop-sidebar .nx-rail-group span,
+html.nx-sidebar-collapsed .desktop-sidebar .nx-count { display: none; }
+html.nx-sidebar-collapsed .desktop-sidebar .nx-rail-group { padding: .9rem 0 .3rem; text-align: center; }
+html.nx-sidebar-collapsed .desktop-sidebar .nx-rail-group::after { content: ""; display: block; height: 1px; margin: 0 1.25rem; background: rgb(255 255 255 / .08); }
+html.nx-sidebar-collapsed .desktop-sidebar .nx-rail-link { justify-content: center; padding: .6rem 0; }
+html.nx-sidebar-collapsed .desktop-sidebar .nx-rail-cta { padding: .6rem 0; margin-inline: .75rem; }
 html.nx-sidebar-collapsed .nx-collapse-icon { transform: rotate(180deg); }
 
 .nx-icon-btn {
@@ -1053,3 +1054,11 @@ nav.overflow-x-auto::-webkit-scrollbar { display: none; }
   .rg-cycle label { min-height: 44px; }
 }
 .nx-header, .nx-bottomnav { padding-left: max(.75rem, env(safe-area-inset-left)); padding-right: max(.75rem, env(safe-area-inset-right)); }
+
+/* Patient chart header actions: on a phone they sit in a tidy two-column grid with comfortable
+   touch targets instead of a ragged stack of different widths. */
+@media (max-width: 767px) {
+  .nx-chart-actions.nx-chart-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; width: 100%; }
+  .nx-chart-actions.nx-chart-actions > * { justify-content: center; text-align: center; min-height: 2.75rem; padding-inline: .5rem; white-space: normal; line-height: 1.2; }
+  .nx-chart-actions.nx-chart-actions > *:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
