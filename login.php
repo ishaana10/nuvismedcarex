@@ -114,6 +114,9 @@ try { $signupOpen = count((new \ClinicFlow\Services\PlanService(getDB()))->all(t
     <style nonce="<?= nxCspNonce() ?>">
         /* Dark fade under the words so they read on the bright white coat in the photo */
         .lg-hero-shade { position: absolute; left: 0; right: 0; bottom: 0; height: 62%; background: linear-gradient(180deg, rgb(10 29 63 / 0) 0%, rgb(10 29 63 / .66) 45%, rgb(10 29 63 / .93) 100%); }
+        /* Plain colours, not theme colours: the theme swaps its blues to dark ones in dark mode */
+        .lg-hero-head { color: #ffffff; }
+        .lg-hero-sub { color: #e8f0fb; }
         .lg-hero-text { text-shadow: 0 1px 2px rgb(5 15 35 / .75), 0 2px 18px rgb(5 15 35 / .6); }
     </style>
     <!-- Brand panel -->
@@ -121,8 +124,8 @@ try { $signupOpen = count((new \ClinicFlow\Services\PlanService(getDB()))->all(t
         <img src="assets/images/medix_login_sidepanel.webp" alt="" class="absolute inset-0 w-full h-full object-cover object-top">
         <div class="lg-hero-shade"></div>
         <div class="absolute bottom-0 left-0 right-0 p-12 text-white max-w-xl">
-            <p class="text-[26px] leading-snug font-semibold tracking-tight lg-hero-text">Patient records, appointments, prescriptions and billing in one place.</p>
-            <p class="mt-3 text-sm font-medium text-blue-50 lg-hero-text">Built for clinics in Fiji and the Pacific.</p>
+            <p class="text-[26px] leading-snug font-semibold tracking-tight lg-hero-text lg-hero-head">Patient records, appointments, prescriptions and billing in one place.</p>
+            <p class="mt-3 text-sm font-medium lg-hero-text lg-hero-sub">Built for clinics in Fiji and the Pacific.</p>
         </div>
     </aside>
 </div>
