@@ -21,6 +21,7 @@ class MonitoringService
         'th_errors_24h'      => '50',
         'th_errors_1h'       => '15',
         'th_storage_pct'     => '90',
+        'th_disk_pct'        => '90',
         'th_db_conn'         => '100',
         'monitor_cooldown_min' => '60',
     ];
@@ -56,9 +57,20 @@ class MonitoringService
         $recips = array_filter(array_map('trim', preg_split('/[,;\s]+/', (string) ($in['monitor_recipients'] ?? ''))));
         $recips = array_filter($recips, fn($e) => filter_var($e, FILTER_VALIDATE_EMAIL));
         $this->putGlobal('monitor_recipients', implode(', ', $recips));
-        foreach (['th_errors_24h', 'th_errors_1h', 'th_storage_pct', 'th_db_conn', 'monitor_cooldown_min'] as $k) {
+        foreach (['th_errors_24h', 'th_errors_1h', 'th_storage_pct', 'th_disk_pct', 'th_db_conn', 'monitor_cooldown_min'] as $k) {
             if (isset($in[$k])) $this->putGlobal($k, (string) max(0, (int) $in[$k]));
         }
+    }
+
+    /**
+     * Disk alert level: null (fine), 'warning' at the threshold, 'critical' from 95%.
+     * A threshold of 0 switches the rule off: on shared hosting the server-wide partition can be nearly
+     * full while this account has plenty of quota, so the figure is not about this app.
+     */
+    public static function diskLevel(?float $usedPct, int $threshold): ?string
+    {
+        if ($usedPct === null || $threshold <= 0 || $usedPct < $threshold) return null;
+        return $usedPct >= max(95, $threshold) ? 'critical' : 'warning';
     }
 
     public function cronUrl(string $token): string
@@ -224,8 +236,9 @@ class MonitoringService
         }
 
         $app = $this->appMetrics();
-        if ($app['disk_pct'] !== null && $app['disk_pct'] >= 90) {
-            $incidents[] = $this->inc('disk', $app['disk_pct'] >= 95 ? 'critical' : 'warning', 'system', null, 'Low disk space', "Disk is {$app['disk_pct']}% full.");
+        $diskLevel = self::diskLevel($app['disk_pct'], (int) $s['th_disk_pct']);
+        if ($diskLevel !== null) {
+            $incidents[] = $this->inc('disk', $diskLevel, 'system', null, 'Low disk space', "Disk is {$app['disk_pct']}% full (alert at {$s['th_disk_pct']}%).");
         }
 
         foreach ($this->tenantHealth() as $t) {
