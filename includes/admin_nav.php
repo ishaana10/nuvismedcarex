@@ -20,13 +20,13 @@ $adminTabs = [
     'consent'   => ['Consent forms',   'assignment',      'consent_forms.php',       ['settings', 'view']],
     'templates' => ['Note templates',  'edit_note',       'note_templates.php',      ['settings', 'view']],
     'documents' => ['Documents',       'prescriptions',   'document_settings.php',   ['settings', 'view']],
-    'data'      => ['Import & export', 'swap_vert',   'data.php',                ['users', 'full']],
+    'data'      => ['Import & export', 'sync_alt',    'data.php',                ['users', 'full']],
     'letters'   => ['Letter templates', 'mail',           'letter_templates.php',    ['settings', 'view']],
     'audit'     => ['Audit log',       'history',         'admin.php?tab=audit',     ['users', 'view']],
 ];
 ?>
-<nav class="mb-6 -mx-1 overflow-x-auto" aria-label="Administration sections">
-    <ul class="flex gap-1 px-1 border-b border-slate-200 min-w-max">
+<nav class="nx-admin-tabs mb-6" aria-label="Administration sections">
+    <ul>
         <?php foreach ($adminTabs as $key => [$label, $icon, $url, $need]):
             if (!nxCan($need[0], $need[1])) continue;
             $on = $adminSection === $key; ?>

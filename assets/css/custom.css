@@ -287,7 +287,7 @@ html.dark select option { background: rgb(var(--nx-card)); color: rgb(var(--c-sl
   font-weight: normal;
   font-style: normal;
   font-size: 1.25rem;
-  line-height: 1;
+  line-height: 1 !important; /* size classes such as text-base carry their own line-height, which pushed the glyph out of its 1em box and clipped it */
   letter-spacing: normal;
   text-transform: none;
   display: inline-block;
@@ -1081,4 +1081,16 @@ main { overflow-wrap: break-word; }
   .nx-chart-actions.nx-chart-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; width: 100%; }
   .nx-chart-actions.nx-chart-actions > * { justify-content: center; text-align: center; min-height: 2.75rem; padding-inline: .5rem; white-space: normal; line-height: 1.2; }
   .nx-chart-actions.nx-chart-actions > *:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+/* Administration sections: every section is visible at once. They wrap onto as many rows as the width
+   needs, instead of one long row that runs off the screen and hides the last ones. */
+.nx-admin-tabs ul { display: flex; flex-wrap: wrap; gap: .25rem; list-style: none; margin: 0; padding: 0 0 .75rem; border-bottom: 1px solid rgb(var(--c-slate-200)); }
+.nx-admin-tabs a { border-radius: .625rem; padding: .5rem .75rem; min-height: 2.5rem; }
+.nx-admin-tabs a:hover { background: rgb(var(--c-slate-100)); }
+.nx-admin-tabs a[aria-current="page"] { background: rgb(var(--c-blue-50, 239 246 255)); }
+.nx-admin-tabs a > span.absolute { display: none; }
+html.dark .nx-admin-tabs a[aria-current="page"] { background: rgb(255 255 255 / .08); color: #fff; }
+@media (max-width: 767px) {
+  .nx-admin-tabs ul { display: grid; grid-template-columns: 1fr 1fr; }
 }
