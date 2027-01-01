@@ -926,10 +926,11 @@ $fmtBytes = function ($b) {
                     <label class="form-label">Recipient emails (comma-separated)</label>
                     <input type="text" name="monitor_recipients" value="<?= htmlspecialchars($monSettings['monitor_recipients']) ?>" class="form-input" placeholder="dev@nuvistechnologies.com.fj, ops@...">
                 </div>
-                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                     <div><label class="form-label">Errors / 24h</label><input type="number" name="th_errors_24h" value="<?= htmlspecialchars($monSettings['th_errors_24h']) ?>" class="form-input"></div>
                     <div><label class="form-label">Errors / 1h</label><input type="number" name="th_errors_1h" value="<?= htmlspecialchars($monSettings['th_errors_1h']) ?>" class="form-input"></div>
                     <div><label class="form-label">Storage %</label><input type="number" name="th_storage_pct" value="<?= htmlspecialchars($monSettings['th_storage_pct']) ?>" class="form-input"></div>
+                    <div><label class="form-label" for="th-disk-pct">Server disk %</label><input type="number" id="th-disk-pct" name="th_disk_pct" min="0" max="100" value="<?= htmlspecialchars($monSettings['th_disk_pct']) ?>" class="form-input"><p class="text-[10px] text-slate-400 mt-0.5">0 = don't alert (shared hosting)</p></div>
                     <div><label class="form-label">DB conns</label><input type="number" name="th_db_conn" value="<?= htmlspecialchars($monSettings['th_db_conn']) ?>" class="form-input"></div>
                     <div><label class="form-label">Cooldown (min)</label><input type="number" name="monitor_cooldown_min" value="<?= htmlspecialchars($monSettings['monitor_cooldown_min']) ?>" class="form-input"></div>
                 </div>
