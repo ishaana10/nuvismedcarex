@@ -1,4 +1,4 @@
-/* ===================================================================
+/* ==========================================================================
    Medix — unified stylesheet
    1. Colour tokens (light + dark)      4. App shell (header, sidebar)
    2. Base + dark-mode bridges          5. Components (forms, buttons, tables…)
@@ -1074,7 +1074,7 @@ html, body { max-width: 100%; overflow-x: clip; }
    whole page, and with it the layout width every popup is centred on. */
 main { overflow-wrap: break-word; }
 @media (max-width: 767px) { main { overflow-wrap: anywhere; } }
-=======
+
 /* Patient chart header actions: on a phone they sit in a tidy two-column grid with comfortable
    touch targets instead of a ragged stack of different widths. */
 @media (max-width: 767px) {
