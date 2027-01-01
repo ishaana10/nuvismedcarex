@@ -72,6 +72,13 @@ if ($problem !== null) {
     exit;
 }
 
+$photoProblem = \ClinicFlow\Services\PatientPhotoService::problem($_FILES['patient_photo'] ?? []);
+if ($photoProblem !== null) {
+    setToast('Photo not saved', $photoProblem, 'error');
+    header('Location: ' . nxPatientLanding((string) $patientId, '../'));
+    exit;
+}
+
 $age = date_diff(date_create($dob), date_create('today'))->y;
 
 // Check existing record
@@ -144,6 +151,19 @@ $stmt->execute([
 ]);
 
 \ClinicFlow\Services\PatientIdentifiers::save($pdo, \ClinicFlow\Shared\TenantContext::getTenantId(), $patientId, \ClinicFlow\Services\PatientIdentifiers::fromPost($_POST));
+
+// Photo: a new one replaces the old; the tick box removes it
+try {
+    $photos = new \ClinicFlow\Services\PatientPhotoService($pdo);
+    if (\ClinicFlow\Services\PatientPhotoService::chosen($_FILES['patient_photo'] ?? [])) {
+        $photos->save((string) $_FILES['patient_photo']['tmp_name'], \ClinicFlow\Shared\TenantContext::getTenantId(), (string) $patientId);
+    } elseif (!empty($_POST['remove_patient_photo'])) {
+        $photos->remove(\ClinicFlow\Shared\TenantContext::getTenantId(), (string) $patientId);
+    }
+} catch (\Throwable $e) {
+    error_log('[patient photo] ' . $e->getMessage());
+    setToast('Photo not saved', 'The details were saved, but the photo could not be stored. Try a different picture.', 'error');
+}
 // Only touch referred-by when the form carried it (older forms and imports leave it alone)
 if (array_key_exists('referral_source_id', $_POST)) {
     (new \ClinicFlow\Services\ReferralSources($pdo, \ClinicFlow\Shared\TenantContext::getTenantId()))->setForPatient($patientId, $_POST['referral_source_id'], $_POST['referral_contact_id'] ?? null);
