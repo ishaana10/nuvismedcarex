@@ -24,4 +24,10 @@ final class IconGuardTest extends TestCase
             $this::assertArrayHasKey($n, $have, "Icon '$n' is not in assets/fonts/icons.txt, so it would show as text or a stray letter");
         }
     }
+
+    public function testPatientChartHasNoEmptyPhotoTile(): void
+    {
+        $src = (string) file_get_contents(__DIR__ . '/../patient_detail.php');
+        $this::assertStringNotContainsString("\$patient['initials'] ?: 'P'", $src, 'no photo upload exists, so the chart must not reserve space for a photo');
+    }
 }

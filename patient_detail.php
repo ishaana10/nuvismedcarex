@@ -139,11 +139,7 @@ $clinicSettings = $settings;
         <div class="flex items-center gap-4 min-w-0">
             <?php if (!empty($patient['avatar'])): ?>
                 <img src="<?= htmlspecialchars($patient['avatar']) ?>" class="w-16 h-16 rounded-2xl object-cover border-2 border-primary/20 shadow-xs" alt="Avatar">
-            <?php else: ?>
-                <div class="w-16 h-16 rounded-2xl bg-primary text-white font-bold text-2xl flex items-center justify-center shadow-xs">
-                    <?= htmlspecialchars($patient['initials'] ?: 'P') ?>
-                </div>
-            <?php endif; ?>
+            <?php endif; /* no photo upload exists, so with no photo there is no empty tile taking room beside the name */ ?>
             <div>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <h1 class="text-2xl font-bold text-on-surface min-w-0 break-words"><?= htmlspecialchars($patient['first_name'] . ' ' . $patient['last_name']) ?></h1>
