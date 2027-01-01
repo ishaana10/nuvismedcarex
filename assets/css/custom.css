@@ -1154,3 +1154,6 @@ html.dark .nx-tabs-scroll a:focus-visible, html.dark .nx-admin-tabs a:focus-visi
 .nx-brandlogo-sm { height: 3.25rem; }
 @media (max-width: 420px) { .nx-brandlogo-lg { height: 5.5rem; } }
 html.dark .nx-brandlogo { background: #fff; border-radius: .75rem; padding: .35rem .9rem; box-sizing: content-box; }
+/* Sign-in card: the logo fills the width of the form instead of leaving a gap beside it */
+.nx-brandlogo-fill { width: 100%; height: auto; max-width: 24rem; margin-inline: auto; }
+html.dark .nx-brandlogo-fill { box-sizing: border-box; }
