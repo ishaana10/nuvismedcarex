@@ -1159,3 +1159,10 @@ html.dark .nx-logo-ondark { display: block; }
 html.dark .nx-logo-onlight { display: none; }
 /* Sign-in card: the logo fills the width of the form instead of leaving a gap beside it */
 .nx-brandlogo-fill { width: 100%; height: auto; max-width: 24rem; margin-inline: auto; }
+
+/* Sidebar brand */
+.nx-rail-logo { width: 2.5rem; height: 2.5rem; border-radius: .7rem; object-fit: contain; background: #fff; padding: .2rem; box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 2px 8px rgb(0 0 0 / .25); }
+.nx-rail-clinic { font-size: 13.5px; font-weight: 600; color: #fff; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.nx-rail-sub { margin-top: .2rem; font-size: 11px; letter-spacing: .01em; color: rgb(255 255 255 / .55); white-space: nowrap; }
+.nx-rail-credit { padding: .5rem 1rem .6rem; opacity: .85; }
+.nx-rail-credit img { display: block; width: 7.5rem; height: auto; }
