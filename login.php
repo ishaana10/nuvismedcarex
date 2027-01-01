@@ -39,9 +39,8 @@ try { $signupOpen = count((new \ClinicFlow\Services\PlanService(getDB()))->all(t
 
         <div class="flex-1 flex items-center">
             <div class="w-full max-w-[400px] mx-auto py-10">
-                <div class="flex items-center justify-between mb-8">
-                    <span class="nx-lockup nx-lockup-lg" role="img" aria-label="Medix by Nuvis Technologies"><img src="assets/images/medix_mark.webp" alt="" width="437" height="460"><span class="nx-lockup-text"><b>Medix</b><i>by Nuvis Technologies</i></span></span>
-                    <img src="assets/images/caduceus_logo.png" alt="" aria-hidden="true" width="401" height="459" class="h-20 sm:h-24 w-auto object-contain shrink-0 ml-2">
+                <div class="flex items-center mb-8">
+                    <img src="assets/images/medix_logo.webp" alt="Medix by Nuvis Technologies" width="1200" height="408" class="nx-brandlogo nx-brandlogo-lg">
                 </div>
                 <h1 class="text-[28px] leading-tight font-semibold tracking-tight text-slate-900">Sign in to your clinic</h1>
                 <p class="mt-2 text-sm text-slate-500">Sign in with your work email. New clinic? <a class="font-medium text-blue-700 hover:underline" href="register_clinic.php">Register it here</a>.</p>
