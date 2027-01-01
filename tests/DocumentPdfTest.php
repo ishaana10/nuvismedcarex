@@ -189,4 +189,28 @@ final class DocumentPdfTest extends TestCase
         $this::assertStringStartsWith('%PDF', $att[0]['content']);
         $this::assertSame([], $m->invoke($mail, 'invoice', 'no-such-invoice'), 'a missing invoice must not stop the email');
     }
+
+    public function testInvoiceAndReceiptEmailsReallySendTheirPdf(): void
+    {
+        $this->invoice();
+        $this->pdo->exec("INSERT OR REPLACE INTO clinic_settings (setting_key, setting_value) VALUES ('smtp_host','smtp.test'),('smtp_user','u')");
+        \ClinicFlow\Shared\TenantContext::setTenantId('c1');
+        $sent = [];
+        $mail = new EmailService($this->pdo);
+        $mail->useTransport(function (string $to, string $subject, string $html, array $cfg, array $attachments = []) use (&$sent): array {
+            $sent[] = ['subject' => $subject, 'html' => $html, 'attachments' => $attachments];
+            return ['success' => true];
+        });
+        $inv = ['id' => 'i1', 'invoice_number' => 'INV-1', 'patient_name' => 'Ana Ravu', 'amount' => 72.6, 'patient_owed' => 0];
+        $this::assertTrue($mail->sendReceiptEmail('ana@example.com', $inv, 72.6, 'Cash'));
+        $this::assertTrue($mail->sendInvoiceEmail('ana@example.com', $inv));
+        $this::assertCount(2, $sent);
+        foreach ($sent as $m) {
+            $this::assertCount(1, $m['attachments'], $m['subject']);
+            $this::assertStringStartsWith('%PDF', $m['attachments'][0]['content']);
+            $this::assertStringContainsString('attached as a PDF', $m['html']);
+        }
+        $this::assertStringStartsWith('Receipt-', $sent[0]['attachments'][0]['filename']);
+        $this::assertStringStartsWith('Invoice-', $sent[1]['attachments'][0]['filename']);
+    }
 }
