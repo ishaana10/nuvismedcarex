@@ -136,7 +136,7 @@ $clinicSettings = $settings;
 <!-- Patient Header Card -->
 <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-6 mb-6 shadow-xs">
     <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-4 min-w-0">
             <?php if (!empty($patient['avatar'])): ?>
                 <img src="<?= htmlspecialchars($patient['avatar']) ?>" class="w-16 h-16 rounded-2xl object-cover border-2 border-primary/20 shadow-xs" alt="Avatar">
             <?php else: ?>
@@ -163,7 +163,7 @@ $clinicSettings = $settings;
             </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3">
+        <div class="nx-chart-actions flex flex-wrap items-center gap-3">
             <button data-on-click="document.getElementById('editPatientModal').classList.remove('hidden')" class="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-xl hover:bg-slate-900 transition shadow-xs flex items-center gap-2">
                 <span class="material-symbols-outlined text-base">edit</span>
                 <span>Edit Patient Info</span>
