@@ -41,10 +41,10 @@ $renderNav = function (bool $mobile) use ($nxGrouped, $activePage, $nxCounts, $n
 <!-- Desktop rail -->
 <aside class="desktop-sidebar nx-rail flex-col shrink-0 z-30" aria-label="Main navigation">
     <div class="nx-rail-brand flex items-center gap-3 px-4 shrink-0">
-        <img src="<?= htmlspecialchars($nxClinicLogo) ?>" alt="" class="w-9 h-9 rounded-lg object-contain bg-white p-0.5 shrink-0">
+        <img src="<?= htmlspecialchars($nxClinicLogo) ?>" alt="" class="nx-rail-logo shrink-0">
         <div class="nx-label min-w-0 leading-tight">
-            <div class="text-[13px] font-semibold text-white truncate" title="<?= htmlspecialchars($nxClinic) ?>"><?= htmlspecialchars($nxClinic) ?></div>
-            <div class="text-[11px] text-white/50">Medix by Nuvis Technologies</div>
+            <div class="nx-rail-clinic" title="<?= htmlspecialchars($nxClinic) ?>"><?= htmlspecialchars($nxClinic) ?></div>
+            <div class="nx-rail-sub">Medix</div>
         </div>
     </div>
 
@@ -60,6 +60,7 @@ $renderNav = function (bool $mobile) use ($nxGrouped, $activePage, $nxCounts, $n
     </nav>
 
     <div class="shrink-0 border-t border-white/10 p-2">
+        <div class="nx-label nx-rail-credit"><img src="assets/images/medix_logo_dark.webp" alt="Medix by Nuvis Technologies" width="1200" height="507"></div>
         <button type="button" class="nx-rail-link w-[calc(100%-1rem)]" data-nx-sidebar-toggle title="Collapse sidebar ([)">
             <span class="material-symbols-outlined nx-collapse-icon transition-transform">left_panel_close</span>
             <span class="nx-label">Collapse</span>
@@ -71,10 +72,10 @@ $renderNav = function (bool $mobile) use ($nxGrouped, $activePage, $nxCounts, $n
 <div id="mobileBackdrop" data-on-click="toggleMobileSidebar()" class="mobile-backdrop fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-[60] hidden md:hidden"></div>
 <aside id="mobileSidebar" class="mobile-sidebar nx-rail fixed top-0 left-0 bottom-0 !h-full w-[284px] z-[70] -translate-x-full transition-transform duration-300 ease-out md:hidden flex-col shadow-2xl" aria-label="Main navigation" inert>
     <div class="nx-rail-brand flex items-center gap-3 px-4 shrink-0">
-        <img src="<?= htmlspecialchars($nxClinicLogo) ?>" alt="" class="w-9 h-9 rounded-lg object-contain bg-white p-0.5">
+        <img src="<?= htmlspecialchars($nxClinicLogo) ?>" alt="" class="nx-rail-logo shrink-0">
         <div class="min-w-0 flex-1 leading-tight">
-            <div class="text-[13px] font-semibold text-white truncate"><?= htmlspecialchars($nxClinic) ?></div>
-            <div class="text-[11px] text-white/50">Medix by Nuvis Technologies</div>
+            <div class="nx-rail-clinic" title="<?= htmlspecialchars($nxClinic) ?>"><?= htmlspecialchars($nxClinic) ?></div>
+            <div class="nx-rail-sub">Medix</div>
         </div>
         <button type="button" data-on-click="toggleMobileSidebar()" class="p-2 -mr-2 rounded-lg text-white/70 hover:text-white hover:bg-white/10" aria-label="Close navigation">
             <span class="material-symbols-outlined">close</span>
