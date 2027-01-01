@@ -31,4 +31,10 @@ final class MonitoringDiskTest extends TestCase
         $this->assertStringContainsString("'th_disk_pct'", $svc);
         $this->assertStringContainsString('name="th_disk_pct"', file_get_contents(__DIR__ . '/../developer.php'));
     }
+
+    public function testSaveActionPassesTheDiskThroughToTheService(): void
+    {
+        // The form posts th_disk_pct; the action builds its own field list, so it must name it or the value resets to 90.
+        $this->assertStringContainsString("'th_disk_pct'", file_get_contents(__DIR__ . '/../actions/monitoring_actions.php'));
+    }
 }
