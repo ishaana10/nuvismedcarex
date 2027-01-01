@@ -1055,6 +1055,26 @@ nav.overflow-x-auto::-webkit-scrollbar { display: none; }
 }
 .nx-header, .nx-bottomnav { padding-left: max(.75rem, env(safe-area-inset-left)); padding-right: max(.75rem, env(safe-area-inset-right)); }
 
+/* No page may scroll sideways on a phone. If one wide element ever overflows, it is clipped
+   instead of dragging the whole screen (and every popup centred on it) to one side. The closed
+   phone menu is also hidden outright so none of it can show at the screen edge. */
+html, body { max-width: 100%; overflow-x: clip; }
+.mobile-sidebar[inert] { visibility: hidden; }
+.mobile-sidebar { transition: transform .3s ease-out, visibility 0s linear .3s; }
+.mobile-sidebar:not([inert]) { visibility: visible; transition: transform .3s ease-out, visibility 0s; }
+/* Popup forms: let the box and its grids shrink to the screen instead of stretching past it */
+.fixed.inset-0 > div { min-width: 0; }
+.fixed.inset-0 form, .fixed.inset-0 form .grid > * { min-width: 0; }
+@media (max-width: 767px) {
+  .fixed.inset-0 form { padding: 1rem; }
+}
+
+/* Long unbroken text (a pasted result, a long file name, a visit title) must wrap inside its card.
+   "anywhere" also lets flex and grid items shrink, so a single long word can no longer stretch the
+   whole page, and with it the layout width every popup is centred on. */
+main { overflow-wrap: break-word; }
+@media (max-width: 767px) { main { overflow-wrap: anywhere; } }
+
 /* Patient chart header actions: on a phone they sit in a tidy two-column grid with comfortable
    touch targets instead of a ragged stack of different widths. */
 @media (max-width: 767px) {
