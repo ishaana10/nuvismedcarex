@@ -1147,3 +1147,9 @@ html.dark .nx-tabs-scroll a:focus-visible, html.dark .nx-admin-tabs a:focus-visi
 #dev-tabs > button { margin: 0 !important; white-space: nowrap; flex: 0 0 auto; }
 @media (max-width: 767px) { #dev-tabs { flex-wrap: nowrap; overflow-x: auto; } }
 @media (min-width: 768px) { #dev-tabs.nx-tabs-scroll { overflow: visible; -webkit-mask-image: none !important; mask-image: none !important; } }
+
+/* The Medix by Nuvis Technologies logo (dark banner, rounded so it sits cleanly on light pages) */
+.nx-brandlogo { display: block; width: auto; max-width: 100%; border-radius: .75rem; }
+.nx-brandlogo-lg { height: 6.75rem; }
+.nx-brandlogo-sm { height: 3.25rem; border-radius: .5rem; }
+@media (max-width: 420px) { .nx-brandlogo-lg { height: 5.25rem; } }

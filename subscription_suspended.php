@@ -22,7 +22,7 @@ $h = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES);
 </head>
 <body class="min-h-full font-sans text-slate-900 bg-background">
 <main class="rg-wrap">
-    <span class="nx-lockup nx-lockup-lg" role="img" aria-label="Medix by Nuvis Technologies"><img src="assets/images/medix_mark.webp" alt="" width="437" height="460"><span class="nx-lockup-text"><b>Medix</b><i>by Nuvis Technologies</i></span></span>
+    <img src="assets/images/medix_logo.webp" alt="Medix by Nuvis Technologies" width="1200" height="408" class="nx-brandlogo nx-brandlogo-lg">
     <h1 class="rg-h1">Your clinic's access is paused</h1>
     <p class="rg-lead">A subscription invoice is unpaid and past its grace period. Your patient records and data are safe, and nothing has been deleted.</p>
     <div class="rg-note rg-bad">Access returns as soon as the payment is confirmed.</div>
