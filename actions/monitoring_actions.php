@@ -24,6 +24,7 @@ if ($action === 'save_settings') {
         'th_errors_24h'        => $_POST['th_errors_24h'] ?? 50,
         'th_errors_1h'         => $_POST['th_errors_1h'] ?? 15,
         'th_storage_pct'       => $_POST['th_storage_pct'] ?? 90,
+        'th_disk_pct'          => $_POST['th_disk_pct'] ?? 90,
         'th_db_conn'           => $_POST['th_db_conn'] ?? 100,
         'monitor_cooldown_min' => $_POST['monitor_cooldown_min'] ?? 60,
     ]);
