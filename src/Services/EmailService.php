@@ -625,7 +625,7 @@ class EmailService {
         $clinic = $this->clinicName();
         $subject = $clinic . ' - Payment receipt #' . ($invoice['invoice_number'] ?? 'INV');
         $paidStr = number_format($paymentAmount, 2);
-        $attachments = $this->billingPdf('receipt', $invoice['id'] ?? null, $attachments);
+        $attachments = $this->billingPdf('receipt', $invoice['id'] ?? null);
 
         $body = "
         <div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;'>
@@ -643,7 +643,7 @@ class EmailService {
             <p style='font-size: 12px; color: #64748b;'>" . htmlspecialchars($clinic) . "</p>
         </div>";
 
-        return $this->sendDocumentEmail($recipientEmail, $subject, $body, 'receipt', $invoice['id'] ?? null);
+        return $this->sendDocumentEmail($recipientEmail, $subject, $body, 'receipt', $invoice['id'] ?? null, $attachments);
     }
 
     public function sendPrescriptionEmail(string $recipientEmail, string $patientName, array $prescriptions, ?string $verificationUrl = null, ?string $verificationToken = null): bool {
