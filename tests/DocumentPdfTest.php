@@ -27,6 +27,11 @@ final class DocumentPdfTest extends TestCase
         $this->pdo->exec("INSERT INTO patients (id, tenant_id, mrn, first_name, last_name, dob, age, gender, registration_date) VALUES ('p1','c1','M1','Ana','Ravu','1990-01-01',36,'Female','2025-01-01'),('p2','c2','M2','Sam','Naidu','1985-05-05',41,'Male','2025-01-01')");
     }
 
+    protected function tearDown(): void
+    {
+        \ClinicFlow\Shared\TenantContext::clear();
+    }
+
     private function svc(string $tenant = 'c1'): DocumentPdfService
     {
         return new DocumentPdfService($this->pdo, $tenant, ['name' => 'Nadi Family Clinic (Tester)', 'address' => '1 Queens Rd'], ['clinic_phone' => '6700000']);
