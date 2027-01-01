@@ -73,9 +73,9 @@ final class SimplePdf
         }
     }
 
-    public function textWidth(string $s, float $size, bool $bold = false): float
+    public function textWidth(string $s, float $size, bool|string $bold = false): float
     {
-        $t = $bold ? self::BOLD : self::REG;
+        $t = ($bold === true || $bold === 'bold') ? self::BOLD : self::REG;
         $w = 0;
         foreach (str_split($this->enc($s)) as $ch) {
             $o = ord($ch);
@@ -85,7 +85,7 @@ final class SimplePdf
     }
 
     /** Wrap $s into lines no wider than $maxW. */
-    public function wrap(string $s, float $size, float $maxW, bool $bold = false): array
+    public function wrap(string $s, float $size, float $maxW, bool|string $bold = false): array
     {
         $out = [];
         foreach (preg_split('/\R/', $s) ?: [''] as $para) {
@@ -151,10 +151,11 @@ final class SimplePdf
         $this->cur .= $s . sprintf("%.2F %.2F %.2F %.2F re %s\n", $x, $y, $w, $h, $op);
     }
 
-    public function drawText(float $x, float $baselineFromTop, string $s, float $size, bool $bold, array $rgb): void
+    public function drawText(float $x, float $baselineFromTop, string $s, float $size, bool|string $bold, array $rgb): void
     {
+        $font = ($bold === true || $bold === 'bold') ? 'F2' : ($bold === 'italic' ? 'F3' : 'F1');
         $this->cur .= sprintf("BT %.3F %.3F %.3F rg /%s %.2F Tf %.2F %.2F Td (%s) Tj ET\n",
-            $rgb[0], $rgb[1], $rgb[2], $bold ? 'F2' : 'F1', $size, $x, self::H - $baselineFromTop, $this->esc($this->enc($s)));
+            $rgb[0], $rgb[1], $rgb[2], $font, $size, $x, self::H - $baselineFromTop, $this->esc($this->enc($s)));
     }
 
     /** Place a JPEG (raw bytes) with its top-left at ($x, $top), scaled to fit $w x $h. */
@@ -186,6 +187,48 @@ final class SimplePdf
         return (string) ob_get_clean();
     }
 
+    /** Horizontal rule at an absolute position (points from the top). */
+    public function hline(float $x1, float $x2, float $top, array $rgb = [0.1, 0.13, 0.18], float $thick = 0.8): void
+    {
+        $y = self::H - $top;
+        $this->cur .= sprintf("%.3F %.3F %.3F RG %.2F w %.2F %.2F m %.2F %.2F l S\n", $rgb[0], $rgb[1], $rgb[2], $thick, $x1, $y, $x2, $y);
+    }
+
+    /** Empty square with an optional tick, top-left at ($x, $top). */
+    public function tickBox(float $x, float $top, float $size, bool $ticked, array $ink = [0.11, 0.23, 0.54]): void
+    {
+        $y = self::H - $top - $size;
+        $this->cur .= sprintf("0.118 0.161 0.231 RG 1 w %.2F %.2F %.2F %.2F re S\n", $x, $y, $size, $size);
+        if ($ticked) {
+            $this->cur .= sprintf("%.3F %.3F %.3F RG 1.6 w %.2F %.2F m %.2F %.2F l %.2F %.2F l S\n", $ink[0], $ink[1], $ink[2],
+                $x + $size * 0.2, $y + $size * 0.5, $x + $size * 0.42, $y + $size * 0.22, $x + $size * 0.82, $y + $size * 0.82);
+        }
+    }
+
+    /** Small black square with an X inside (the lab form's boxes). */
+    public function tickBoxPlain(float $x, float $top, float $size, bool $on): void
+    {
+        $y = self::H - $top - $size;
+        $this->cur .= sprintf("0 0 0 RG 0.8 w %.2F %.2F %.2F %.2F re S\n", $x, $y, $size, $size);
+        if ($on) {
+            $this->cur .= sprintf("1.4 w %.2F %.2F m %.2F %.2F l S %.2F %.2F m %.2F %.2F l S\n", $x + 1.6, $y + 1.6, $x + $size - 1.6, $y + $size - 1.6, $x + 1.6, $y + $size - 1.6, $x + $size - 1.6, $y + 1.6);
+        }
+    }
+
+    /** Outline rectangle, top-left at ($x, $top). */
+    public function stroke(float $x, float $top, float $w, float $h, float $thick = 1.6): void
+    {
+        $this->cur .= sprintf("0 0 0 RG %.2F w %.2F %.2F %.2F %.2F re S\n", $thick, $x, self::H - $top - $h, $w, $h);
+    }
+
+    /** Text rotated about its start, for a faint watermark. */
+    public function rotatedText(float $x, float $top, string $s, float $size, float $deg, array $rgb): void
+    {
+        $r = deg2rad($deg);
+        $this->cur .= sprintf("BT %.3F %.3F %.3F rg /F2 %.2F Tf %.4F %.4F %.4F %.4F %.2F %.2F Tm (%s) Tj ET\n",
+            $rgb[0], $rgb[1], $rgb[2], $size, cos($r), sin($r), -sin($r), cos($r), $x, self::H - $top, $this->esc($this->enc($s)));
+    }
+
     public function output(): string
     {
         $this->closePage();
@@ -196,6 +239,7 @@ final class SimplePdf
         $add('');             // 2 pages (filled later)
         $f1 = $add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
         $f2 = $add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+        $f3 = $add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>');
         $imgObj = [];
         foreach ($this->images as $i => $im) {
             $imgObj[$i] = $add(sprintf("<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length %d >>\nstream\n%s\nendstream", $im['w'], $im['h'], strlen($im['data']), $im['data']));
@@ -205,7 +249,7 @@ final class SimplePdf
             $c = $add(sprintf("<< /Length %d >>\nstream\n%s\nendstream", strlen($content), $content));
             $xo = '';
             foreach (array_unique($this->pageImages[$p] ?? []) as $i) { $xo .= sprintf('/Im%d %d 0 R ', $i, $imgObj[$i]); }
-            $kids[] = $add(sprintf('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2F %.2F] /Resources << /Font << /F1 %d 0 R /F2 %d 0 R >> /XObject << %s>> >> /Contents %d 0 R >>', self::W, self::H, $f1, $f2, $xo, $c));
+            $kids[] = $add(sprintf('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2F %.2F] /Resources << /Font << /F1 %d 0 R /F2 %d 0 R /F3 %d 0 R >> /XObject << %s>> >> /Contents %d 0 R >>', self::W, self::H, $f1, $f2, $f3, $xo, $c));
         }
         $objs[0] = '<< /Type /Catalog /Pages 2 0 R >>';
         $objs[1] = sprintf('<< /Type /Pages /Kids [%s] /Count %d >>', implode(' ', array_map(fn($k) => "$k 0 R", $kids)), count($kids));
