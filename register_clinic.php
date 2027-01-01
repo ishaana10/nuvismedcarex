@@ -37,7 +37,7 @@ $chosenCycle = ($old['cycle'] ?? 'monthly') === 'yearly' ? 'yearly' : 'monthly';
 </head>
 <body class="min-h-full font-sans text-slate-900 bg-background">
 <main class="rg-wrap">
-    <img src="assets/images/medix_logo.webp" alt="Medix by Nuvis Technologies" width="1200" height="408" class="nx-brandlogo nx-brandlogo-lg">
+    <img src="assets/images/medix_logo.webp" alt="Medix by Nuvis Technologies" width="1200" height="507" class="nx-brandlogo nx-brandlogo-lg">
     <h1 class="rg-h1">Register your clinic</h1>
     <p class="rg-lead">Choose a plan and create your administrator account. Your clinic is ready as soon as you submit, and your first invoice is emailed to you.</p>
 
