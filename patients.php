@@ -122,7 +122,7 @@ $hasAllergy = static function (?string $a): bool {
         <?php endif; ?>
     </div>
     <div class="relative overflow-x-auto">
-        <table class="w-full text-left">
+        <table class="w-full text-left nx-cards nx-cards-patients">
             <thead>
                 <tr class="border-b border-slate-200 text-[12px] font-semibold text-slate-500">
                     <th class="py-2.5 px-4">Patient</th>
@@ -158,10 +158,10 @@ $hasAllergy = static function (?string $a): bool {
                     $detailUrl = 'patient_detail.php?id=' . urlencode($p['id'] ?? '');
                 ?>
                     <tr class="hover:bg-slate-50 transition group">
-                        <td class="py-3 px-4">
+                        <td class="py-3 px-4 nx-c-who">
                             <div class="flex items-center gap-3 min-w-0">
                                 <span class="nx-avatar w-9 h-9 text-xs">
-                                    <?php if (\ClinicFlow\Services\PatientPhotoService::url((string) ($p['avatar'] ?? '')) !== ''): ?><img src"<?= htmlspecialchars(\ClinicFlow\Services\PatientPhotoService::url((string) $p['avatar'])) ?>" alt="" loading="lazy" data-on-error="this.remove()"><?php endif; ?>
+                                    <?php if (\ClinicFlow\Services\PatientPhotoService::url((string) ($p['avatar'] ?? '')) !== ''): ?><img src="<?= htmlspecialchars(\ClinicFlow\Services\PatientPhotoService::url((string) $p['avatar'])) ?>" alt="" loading="lazy" data-on-error="this.remove()"><?php endif; ?>
                                     <span><?= htmlspecialchars($initials) ?></span>
                                 </span>
                                 <div class="min-w-0">
@@ -170,18 +170,18 @@ $hasAllergy = static function (?string $a): bool {
                                 </div>
                             </div>
                         </td>
-                        <td class="py-3 px-4 text-[13px] text-slate-700 hidden sm:table-cell whitespace-nowrap">
+                        <td class="py-3 px-4 text-[13px] text-slate-700 hidden sm:table-cell whitespace-nowrap nx-c-age">
                             <?= htmlspecialchars((string) ($p['age'] ?? '–')) ?> · <?= htmlspecialchars($p['gender'] ?? '–') ?>
                             <div class="text-[11px] text-slate-500"><?= !empty($p['dob']) ? 'Born ' . htmlspecialchars(date('j M Y', strtotime($p['dob']))) : '' ?></div>
                         </td>
-                        <td class="py-3 px-4 text-[13px] text-slate-700 hidden lg:table-cell">
+                        <td class="py-3 px-4 text-[13px] text-slate-700 hidden lg:table-cell nx-c-contact">
                             <?php if (!empty($p['phone'])): ?><a href="tel:<?= htmlspecialchars(preg_replace('/[^0-9+]/', '', $p['phone'])) ?>" class="hover:text-blue-700"><?= htmlspecialchars($p['phone']) ?></a><?php endif; ?>
                             <div class="text-[11px] text-slate-500 truncate max-w-[220px]"><?= htmlspecialchars($p['email'] ?? '') ?></div>
                         </td>
-                        <td class="py-3 px-4 hidden xl:table-cell">
+                        <td class="py-3 px-4 hidden xl:table-cell nx-c-ins">
                             <span class="inline-flex px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[12px] font-medium"><?= htmlspecialchars(($p['insurance_provider'] ?? '') ?: 'Self pay') ?></span>
                         </td>
-                        <?php if ($nxCanChart): ?><td class="py-3 px-4">
+                        <?php if ($nxCanChart): ?><td class="py-3 px-4 nx-c-all">
                             <?php if ($hasAllergy($p['known_allergies'] ?? '')): ?>
                                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-50 text-red-700 ring-1 ring-red-200 text-[12px] font-semibold max-w-[220px]" title="Known allergies: <?= htmlspecialchars($p['known_allergies']) ?>">
                                     <span class="material-symbols-outlined !text-[14px]">warning</span>
@@ -191,7 +191,7 @@ $hasAllergy = static function (?string $a): bool {
                                 <span class="text-slate-500 text-[12px]" title="No known drug allergies">None known</span>
                             <?php endif; ?>
                         </td><?php endif; ?>
-                        <td class="py-3 px-4 text-right whitespace-nowrap">
+                        <td class="py-3 px-4 text-right whitespace-nowrap nx-c-act">
                             <?php if ($nxCanChart): ?><a href="<?= $detailUrl ?>" class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-lg border border-slate-200 text-[12px] font-semibold text-slate-700 hover:bg-white hover:border-slate-300">Chart</a><?php endif; ?>
                             <?php if ($nxCanStartVisit): ?>
                                 <a href="clinical_visit.php?patient_id=<?= urlencode($p['id'] ?? '') ?>" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[12px] font-semibold ml-1">Start visit</a>

@@ -42,7 +42,13 @@ $clinicDefaultPageSize = (int) nxSetting('default_pagination_limit', 10);
     <p class="nx-page-sub">Your own preferences. Clinic-wide set-up is in <a href="admin.php" class="text-blue-700 hover:underline">Administration</a>.</p>
 </div>
 
-<nav class="nx-tabs-scroll mb-6 -mx-1 overflow-x-auto" aria-label="Settings sections">
+<?php
+require_once __DIR__ . '/includes/tab_menu.php';
+$nxMenuItems = [];
+foreach ($tabs as $k => [$l, $i]) $nxMenuItems[$k] = [$l, $i, 'settings.php?tab=' . $k];
+nxTabMenu($nxMenuItems, $tab, 'Settings sections');
+?>
+<nav class="nx-tabs-scroll nx-has-menu mb-6 -mx-1 overflow-x-auto" aria-label="Settings sections">
     <ul class="flex gap-1 px-1 border-b border-slate-200 min-w-max">
         <?php foreach ($tabs as $key => [$label, $icon]): $on = $tab === $key; ?>
             <li>

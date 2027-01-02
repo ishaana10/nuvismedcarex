@@ -1180,3 +1180,77 @@ html.dark .nx-logo-onlight { display: none; }
   .nx-logo-fx > img { animation: nx-logo-in .7s ease-out both; }
   .nx-logo-fx::after { animation: nx-logo-shine 1.3s ease-in-out .8s 1 both; }
 }
+
+/* Phones: list rows as compact cards that use the full width ------------------ */
+.nx-tabmenu { display: none; }
+@media (max-width: 767px) {
+  .nx-tabs-scroll.nx-has-menu { display: none; }
+  .nx-tabmenu { display: block; position: relative; }
+  .nx-tabmenu > summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; gap: .6rem; min-height: 48px; padding: .55rem .9rem;
+    border: 1px solid rgb(var(--c-slate-200)); border-radius: .85rem; background: rgb(var(--nx-card));
+    font-size: 14px; font-weight: 600; color: rgb(var(--c-slate-900)); -webkit-tap-highlight-color: transparent;
+  }
+  .nx-tabmenu > summary::-webkit-details-marker { display: none; }
+  .nx-tabmenu > summary .material-symbols-outlined { font-size: 1.25rem; color: rgb(var(--c-blue-700)); }
+  .nx-tabmenu-cur { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nx-tabmenu > summary .nx-tabmenu-chev { color: rgb(var(--c-slate-500)); transition: transform .15s; }
+  .nx-tabmenu[open] > summary .nx-tabmenu-chev { transform: rotate(180deg); }
+  .nx-tabmenu > summary:focus-visible { outline: 2px solid rgb(var(--c-blue-700)); outline-offset: 2px; }
+  .nx-tabmenu-list {
+    position: absolute; z-index: 40; left: 0; right: 0; top: calc(100% + 6px); padding: .35rem;
+    border: 1px solid rgb(var(--c-slate-200)); border-radius: .85rem; background: rgb(var(--nx-card));
+    box-shadow: 0 14px 30px -12px rgb(10 29 63 / .35);
+  }
+  .nx-tabmenu-list a {
+    display: flex; align-items: center; gap: .65rem; min-height: 48px; padding: .5rem .7rem; border-radius: .6rem;
+    font-size: 14px; font-weight: 500; color: rgb(var(--c-slate-700)); text-decoration: none;
+  }
+  .nx-tabmenu-list a:active, .nx-tabmenu-list a:focus-visible { background: rgb(var(--c-slate-100)); outline: none; }
+  .nx-tabmenu-list a[aria-current="page"] { background: rgb(var(--c-blue-50, 239 246 255)); color: rgb(var(--c-blue-800, 30 64 175)); font-weight: 600; }
+  .nx-tabmenu-list .material-symbols-outlined { font-size: 1.25rem; opacity: .85; }
+  .nx-tabmenu-label { flex: 1 1 auto; min-width: 0; }
+  .nx-tabmenu-badge { min-width: 20px; padding: 0 .4rem; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 600; text-align: center; }
+  .nx-tabmenu-tick { color: rgb(var(--c-blue-700)); }
+  html.dark .nx-tabmenu > summary, html.dark .nx-tabmenu-list { border-color: rgb(255 255 255 / .12); }
+  html.dark .nx-tabmenu > summary { color: #fff; }
+  html.dark .nx-tabmenu-list a { color: rgb(var(--c-slate-300, 203 213 225)); }
+  html.dark .nx-tabmenu-list a[aria-current="page"] { background: rgb(255 255 255 / .08); color: #fff; }
+
+  /* Shared card grid */
+  .nx-cards.nx-stack tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: .75rem; row-gap: .35rem; padding: .9rem 1rem; }
+  .nx-cards.nx-stack td { padding: 0 !important; width: auto; min-width: 0; }
+  .nx-cards.nx-stack td::before { display: none; }
+  .nx-cards.nx-stack td[colspan] { grid-column: 1 / -1; }
+
+  /* Patients: who, age, contact, chips, buttons */
+  .nx-cards-patients.nx-stack tbody tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .nx-cards-patients .nx-c-who, .nx-cards-patients .nx-c-contact, .nx-cards-patients .nx-c-act { grid-column: 1 / -1; }
+  .nx-cards-patients .nx-c-age { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .4rem; white-space: normal; }
+  .nx-cards-patients .nx-c-age > div::before { content: "·"; margin-right: .4rem; }
+  .nx-cards-patients .nx-c-age > div:empty { display: none; }
+  .nx-cards-patients .nx-c-contact { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
+  .nx-cards-patients .nx-c-contact a[href^="tel:"] { font-weight: 600; color: rgb(var(--c-blue-700)); }
+  .nx-cards-patients .nx-c-contact > div { max-width: 100%; }
+  .nx-cards.nx-stack .nx-c-all::before { display: inline; content: "Allergies "; margin-right: .3rem; font-size: 11px; font-weight: 600; color: rgb(var(--c-slate-500)); }
+  .nx-cards-patients .nx-c-all { justify-self: end; text-align: right; }
+  .nx-cards-patients .nx-c-act { display: flex; gap: .5rem; margin-top: .35rem; }
+  .nx-cards-patients .nx-c-act a { flex: 1 1 0; margin: 0 !important; justify-content: center; display: inline-flex !important; min-height: 44px; font-size: 13px; }
+
+  /* Invoices: number + status, patient + date, total + tax, actions */
+  .nx-cards-invoices.nx-stack tbody tr { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "inv status" "pat date" "total tax" "act act"; row-gap: .5rem; }
+  .nx-cards-invoices .nx-c-inv { grid-area: inv; } .nx-cards-invoices .nx-c-status { grid-area: status; }
+  .nx-cards-invoices .nx-c-pat { grid-area: pat; } .nx-cards-invoices .nx-c-date { grid-area: date; }
+  .nx-cards-invoices .nx-c-total { grid-area: total; } .nx-cards-invoices .nx-c-tax { grid-area: tax; }
+  .nx-cards-invoices .nx-c-act { grid-area: act; }
+  .nx-cards-invoices .nx-c-status { justify-self: end; }
+  .nx-cards-invoices .nx-c-date, .nx-cards-invoices .nx-c-tax { justify-self: end; text-align: right; }
+  .nx-cards-invoices .nx-c-inv { font-size: 14px; }
+  .nx-cards-invoices .nx-c-total { font-size: 20px; line-height: 1.2; font-weight: 800; }
+  .nx-cards-invoices .nx-c-tax { font-size: 12px; color: rgb(var(--c-slate-500)) !important; font-weight: 500; }
+  .nx-cards.nx-stack .nx-c-tax::before { display: inline; content: "incl. tax "; }
+  .nx-cards-invoices.nx-stack tbody tr { padding-inline: .15rem; }
+  .nx-cards-invoices .nx-c-act { margin-top: .35rem; text-align: left; }
+  .nx-cards-invoices .nx-c-act details.nx-rowmenu { display: block; }
+  .nx-cards-invoices .nx-c-act .nx-rowmenu-btn { width: 100%; justify-content: center; min-height: 44px; font-size: 13px; }
+}

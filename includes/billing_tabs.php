@@ -11,7 +11,8 @@ $nxBillingTabs = [
 ];
 $nxActiveTab = $activeTab ?? 'invoices';
 ?>
-<nav class="nx-tabs-scroll mb-6 -mx-1 overflow-x-auto" aria-label="Billing views">
+<?php require_once __DIR__ . '/tab_menu.php'; nxTabMenu($nxBillingTabs, $nxActiveTab, 'Billing views'); ?>
+<nav class="nx-tabs-scroll nx-has-menu mb-6 -mx-1 overflow-x-auto" aria-label="Billing views">
     <ul class="flex gap-1 px-1 border-b border-slate-200 min-w-max">
         <?php foreach ($nxBillingTabs as $key => [$label, $icon, $href]):
             $on = $nxActiveTab === $key; ?>
