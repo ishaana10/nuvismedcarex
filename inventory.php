@@ -119,7 +119,15 @@ $csrfToken = getCsrfToken();
     <?php endforeach; ?>
 </div>
 
-<nav class="nx-tabs-scroll mb-6 -mx-1 overflow-x-auto" aria-label="Inventory views">
+<?php
+require_once __DIR__ . '/includes/tab_menu.php';
+nxTabMenu([
+    'stock'   => ['Stock', 'inventory_2', 'inventory.php?view=stock'],
+    'alerts'  => ['Needs attention', 'warning', 'inventory.php?view=alerts', $alertCount],
+    'reports' => ['Reports', 'monitoring', 'inventory.php?view=reports'],
+], $invTab, 'Inventory views');
+?>
+<nav class="nx-tabs-scroll nx-has-menu mb-6 -mx-1 overflow-x-auto" aria-label="Inventory views">
     <ul class="flex gap-1 px-1 border-b border-slate-200 min-w-max">
         <?php foreach ([
             'stock'   => ['Stock', 'inventory_2', null],

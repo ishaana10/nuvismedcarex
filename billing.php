@@ -164,7 +164,7 @@ foreach ($invoices as $inv) {
 <!-- Invoices Table -->
 <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-5 shadow-xs">
     <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
+        <table class="w-full text-left text-xs nx-cards nx-cards-invoices">
             <thead>
                 <tr class="border-b border-outline-variant/30 text-outline uppercase text-[10px] font-bold tracking-wider">
                     <th class="py-2.5 px-3">Invoice # / Type</th>
@@ -184,22 +184,22 @@ foreach ($invoices as $inv) {
                 <?php else: ?>
                 <?php foreach ($paginatedInvoices as $inv): ?>
                     <tr>
-                        <td class="py-3 px-3 font-mono font-bold text-primary">
+                        <td class="py-3 px-3 font-mono font-bold text-primary nx-c-inv">
                             <?= htmlspecialchars($inv['invoice_number']) ?>
                             <span class="block text-[10px] font-sans font-bold text-slate-500 uppercase">
                                 <?= htmlspecialchars($inv['invoice_type']) ?>-<?= htmlspecialchars($inv['transaction_type']) ?>
                             </span>
                         </td>
-                        <td class="py-3 px-3 font-bold text-on-surface">
+                        <td class="py-3 px-3 font-bold text-on-surface nx-c-pat">
                             <?= htmlspecialchars($inv['patient_name']) ?>
                             <span class="block text-[10px] font-mono text-outline">
                                 MRN: <?= htmlspecialchars($inv['patient_mrn']) ?>
                             </span>
                         </td>
-                        <td class="py-3 px-3 text-outline font-medium"><?= htmlspecialchars($inv['service_date']) ?></td>
-                        <td class="py-3 px-3 font-bold text-on-surface"><?= $cur ?><?= number_format($inv['amount'], 2) ?></td>
-                        <td class="py-3 px-3 font-semibold text-blue-600"><?= $cur ?><?= number_format($inv['total_tax'] ?? 0, 2) ?></td>
-                        <td class="py-3 px-3">
+                        <td class="py-3 px-3 text-outline font-medium nx-c-date"><?= htmlspecialchars($inv['service_date']) ?></td>
+                        <td class="py-3 px-3 font-bold text-on-surface nx-c-total"><?= $cur ?><?= number_format($inv['amount'], 2) ?></td>
+                        <td class="py-3 px-3 font-semibold text-blue-600 nx-c-tax"><?= $cur ?><?= number_format($inv['total_tax'] ?? 0, 2) ?></td>
+                        <td class="py-3 px-3 nx-c-status">
                             <?php
                             $statusStyle = match($inv['status']) {
                                 'Paid' => 'bg-emerald-100 text-emerald-800',
@@ -212,7 +212,7 @@ foreach ($invoices as $inv) {
                                 <?= htmlspecialchars($inv['status']) ?>
                             </span>
                         </td>
-                        <td class="py-3 px-3 text-right whitespace-nowrap">
+                        <td class="py-3 px-3 text-right whitespace-nowrap nx-c-act">
                             <?php
                             $rid = (string) $inv['id'];
                             $rno = (string) $inv['invoice_number'];

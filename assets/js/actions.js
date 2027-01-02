@@ -387,3 +387,20 @@
   ['click', 'change', 'input', 'submit', 'keyup'].forEach(function (t) { document.addEventListener(t, handle, false); });
   document.addEventListener('error', handle, true);
 })();
+
+/* Phone tab menu (<details class="nx-tabmenu">): closes on Esc or a tap outside it. */
+(function () {
+  function closeAll(except) {
+    document.querySelectorAll('details.nx-tabmenu[open]').forEach(function (d) { if (d !== except) d.removeAttribute('open'); });
+  }
+  document.addEventListener('click', function (e) {
+    closeAll(e.target && e.target.closest ? e.target.closest('details.nx-tabmenu') : null);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var d = document.querySelector('details.nx-tabmenu[open]');
+    if (!d) return;
+    d.removeAttribute('open');
+    var sm = d.querySelector('summary'); if (sm) sm.focus();
+  });
+})();
